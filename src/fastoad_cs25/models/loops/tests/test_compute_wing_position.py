@@ -20,6 +20,8 @@ import openmdao.api as om
 from fastoad.testing import run_system
 from numpy.testing import assert_allclose
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..compute_wing_position import ComputeWingPosition
 
 DATA_FOLDER_PATH = pth.join(pth.dirname(__file__), "data")
@@ -37,3 +39,7 @@ def test_compute_wing_position():
 
     problem = run_system(ComputeWingPosition(), ivc)
     assert_allclose(problem["data:geometry:wing:MAC:at25percent:x"], 16.86, atol=1e-1)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
