@@ -14,12 +14,15 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import openmdao.api as om
+from fastoad.testing import COMPONENT_TEST_NAME
 from openmdao.utils.assert_utils import assert_check_partials
 
 
 def assert_has_compute_partials(problem):
     """Checks that the component overrides compute_partials()."""
-    component_class = type(problem.model.component)
+    # Class is needed: on an instance, compute_partials is a bound method
+    # recreated at each access, so `is not` would always be True.
+    component_class = type(getattr(problem.model, COMPONENT_TEST_NAME))
 
     # The component must override compute_partials(), or check_partials()
     # would only see finite-difference derivatives.
