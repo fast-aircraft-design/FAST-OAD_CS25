@@ -27,6 +27,7 @@ from fastoad_cs25.models.tests.derivative_check_utils import assert_component_de
 from ..loads import ComputeLoads
 from ..sizing_loads.gust import GustLoads
 from ..sizing_loads.maneuver import ManeuverLoads
+from ..sizing_loads.sizing_loads_envelope import SizingLoadsEnvelope
 
 
 def get_indep_var_comp(var_names):
@@ -121,6 +122,63 @@ def test_gust_load_factor():
 
     # The derivative check reuses the problem above because its setup is
     # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+
+def test_sizing_loads_envelope():
+    """Tests computation of the load envelopes"""
+    ivc = om.IndepVarComp()
+    # Small masses are used to keep finite difference round-off errors in the
+    # derivative check negligible compared to the (Newton-valued) outputs.
+    ivc.add_output("data:weight:aircraft:MZFW", 2000.0, units="kg")
+    ivc.add_output("data:weight:aircraft:MFW", 400.0, units="kg")
+    ivc.add_output("data:weight:aircraft:MTOW", 2400.0, units="kg")
+    ivc.add_output("data:mission:sizing:cs25:gust:load_factor_1", 4.0, units="unitless")
+    ivc.add_output("data:mission:sizing:cs25:gust:load_factor_2", 3.5, units="unitless")
+    ivc.add_output("data:mission:sizing:cs25:maneuver:load_factor_1", 3.75, units="unitless")
+    ivc.add_output("data:mission:sizing:cs25:maneuver:load_factor_2", 3.75, units="unitless")
+
+    problem = run_system(SizingLoadsEnvelope(), ivc)
+
+    n1 = problem["data:mission:sizing:cs25:envelope:max_load_factor_1"]
+    n2 = problem["data:mission:sizing:cs25:envelope:max_load_factor_2"]
+    n1m1 = problem["data:mission:sizing:cs25:envelope:max_sizing_load_1"]
+    n2m2 = problem["data:mission:sizing:cs25:envelope:max_sizing_load_2"]
+
+    assert n1 == pytest.approx(4.0, abs=1e-6)
+    assert n2 == pytest.approx(3.75, abs=1e-6)
+    assert n1m1 == pytest.approx(4.0 * 1.05 * 2000.0 * g, rel=1e-6)
+    assert n2m2 == pytest.approx(3.75 * (2400.0 - 0.55 * 0.8 * 400.0) * g, rel=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Maneuver dominates load case 1, gust load case 2
+    problem.set_val("data:mission:sizing:cs25:gust:load_factor_1", val=3.0)
+    problem.set_val("data:mission:sizing:cs25:gust:load_factor_2", val=4.5)
+    problem.run_model()
+    assert problem["data:mission:sizing:cs25:envelope:max_load_factor_1"] == pytest.approx(
+        3.75, abs=1e-6
+    )
+    assert problem["data:mission:sizing:cs25:envelope:max_load_factor_2"] == pytest.approx(
+        4.5, abs=1e-6
+    )
+    assert_component_derivatives(problem)
+
+    # MTOW - MZFW becomes the limiting term in the fuel load alleviation
+    problem.set_val("data:weight:aircraft:MFW", val=1000.0, units="kg")
+    problem.run_model()
+    assert problem["data:mission:sizing:cs25:envelope:max_sizing_load_2"] == pytest.approx(
+        4.5 * (2400.0 - 0.55 * (2400.0 - 2000.0)) * g, rel=1e-6
+    )
+    assert_component_derivatives(problem)
+
+    # Without fuel load alleviation
+    problem = run_system(SizingLoadsEnvelope(fuel_load_alleviation=False), ivc)
+    assert problem["data:mission:sizing:cs25:envelope:max_load_factor_2"] == pytest.approx(
+        3.75, abs=1e-6
+    )
     assert_component_derivatives(problem)
 
 
