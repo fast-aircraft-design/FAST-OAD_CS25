@@ -18,6 +18,8 @@ import pytest
 from fastoad.io import VariableIO
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..compute_static_margin import ComputeStaticMargin
 
 DATA_FOLDER_PATH = pth.join(pth.dirname(__file__), "data")
@@ -36,7 +38,7 @@ def input_xml() -> VariableIO:
 
 
 def test_compute_static_margin(input_xml):
-    """Tests computation of static margin"""
+    """Tests computation of static margin and checks its analytic derivatives"""
 
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:weight:aircraft:CG:aft:MAC_position", 0.438971, units="unitless")
@@ -47,3 +49,7 @@ def test_compute_static_margin(input_xml):
     problem = run_system(ComputeStaticMargin(), input_vars)
     static_margin = problem["data:handling_qualities:static_margin"]
     assert static_margin == pytest.approx(0.098550, abs=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
