@@ -197,8 +197,8 @@ class Profile:
         side2_2 = pd.DataFrame({X: x[: i1 + 1], Z: z[: i1 + 1]})
         side2 = pd.concat((side2_1, side2_2)).reset_index(drop=True)
 
-        side1.sort_values(by=X, inplace=True)
-        side2.sort_values(by=X, inplace=True)
+        side1 = side1.sort_values(by=X)
+        side2 = side2.sort_values(by=X)
 
         # At this point, side2 and side1 have the same last point, but in in case of thick
         # trailing edge, it could lead to side2 having 2 points for the same X, which will be
@@ -215,9 +215,9 @@ class Profile:
             upper_side_points = side2
             lower_side_points = side1
 
-        upper_side_points.drop_duplicates(inplace=True)
-        lower_side_points.drop_duplicates(inplace=True)
-        upper_side_points.reset_index(drop=True, inplace=True)
-        lower_side_points.reset_index(drop=True, inplace=True)
+        upper_side_points = upper_side_points.drop_duplicates()
+        lower_side_points = lower_side_points.drop_duplicates()
+        upper_side_points = upper_side_points.reset_index(drop=True)
+        lower_side_points = lower_side_points.reset_index(drop=True)
 
         return upper_side_points, lower_side_points

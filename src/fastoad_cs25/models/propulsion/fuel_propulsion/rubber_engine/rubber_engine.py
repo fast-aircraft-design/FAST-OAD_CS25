@@ -178,7 +178,9 @@ class RubberEngine(AbstractFuelPropulsion):
 
         thrust_is_regulated = np.asarray(np.round(thrust_is_regulated, 0), dtype=bool)
         thrust_rate = np.asarray(thrust_rate)
-        thrust = np.asarray(thrust)
+        # A copy is needed because thrust may be modified in place below, and pandas 3+
+        # returns read-only arrays when converting Series to numpy arrays.
+        thrust = np.array(thrust, copy=True)
 
         atmosphere = Atmosphere(altitude, delta_t=isa_offset, altitude_in_feet=False)
 

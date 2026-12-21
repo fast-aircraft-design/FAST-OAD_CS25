@@ -21,7 +21,7 @@ from scipy.constants import foot, nautical_mile
 def read_ceras_df(csv_file_path):
     df = pd.read_csv(csv_file_path, sep=";", index_col=False)
 
-    df.rename(
+    df = df.rename(
         columns={
             "(1) Time [s]": "time [s]",
             " (2) Range [m]": "ground_distance [m]",
@@ -43,7 +43,6 @@ def read_ceras_df(csv_file_path):
             " (18) CO2 [kg/s]": "CO2 [kg/s]",
             " (19) NOX [kg/s]": "NOX [kg/s]",
         },
-        inplace=True,
     )
     df["thrust [N]"] = df["thrust [kN]"] * 1000.0
     return df
