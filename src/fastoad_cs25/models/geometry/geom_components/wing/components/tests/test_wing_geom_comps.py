@@ -27,6 +27,7 @@ from ..compute_l1_l4 import ComputeL1AndL4Wing
 from ..compute_l2_l3 import ComputeL2AndL3Wing
 from ..compute_mac_wing import ComputeMACWing
 from ..compute_mfw import ComputeMFW
+from ..compute_relative_kink import ComputeRelativeKink
 from ..compute_sweep_wing import ComputeInnerSweepWing, ComputeSweepWing
 from ..compute_toc_wing import ComputeToCWing
 from ..compute_wet_area_wing import ComputeWetAreaWing
@@ -416,3 +417,19 @@ def test_geometry_wing_y():
     assert wing_y3 == pytest.approx(1.96, abs=1e-2)
     wing_y4 = problem["data:geometry:wing:tip:y"]
     assert wing_y4 == pytest.approx(17.2, abs=1e-1)
+
+
+def test_geometry_wing_relative_kink():
+    """Tests computation of the relative kink position"""
+
+    input_vars = om.IndepVarComp()
+    input_vars.add_output("data:geometry:wing:kink:y", 6.321, units="m")
+    input_vars.add_output("data:geometry:wing:tip:y", 15.8015, units="m")
+
+    problem = run_system(ComputeRelativeKink(), input_vars)
+    kink_span_ratio = problem["data:geometry:wing:kink:span_ratio"]
+    assert kink_span_ratio == pytest.approx(0.4, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
