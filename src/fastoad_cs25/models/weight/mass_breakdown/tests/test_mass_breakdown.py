@@ -535,10 +535,16 @@ def test_compute_flight_kit_weight():
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:flight_kit:mass"] == pytest.approx(10, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     ivc = get_indep_var_comp(input_list)
     ivc.add_output("data:TLAR:range", 2000.0, units="NM")
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:flight_kit:mass"] == pytest.approx(45, abs=1)
+
+    assert_component_derivatives(problem)
 
 
 def test_compute_cargo_configuration_weight():
