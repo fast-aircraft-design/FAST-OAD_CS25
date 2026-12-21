@@ -238,6 +238,10 @@ def test_compute_cg_x_others(input_xml):
     x_cg_front_fret = problem.get_val("data:weight:payload:front_fret:CG:x", units="m")
     assert x_cg_front_fret == pytest.approx(9.94, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_cg_z_others(input_xml):
     """Tests computation of other components center of gravity"""
