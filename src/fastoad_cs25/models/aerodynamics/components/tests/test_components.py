@@ -26,6 +26,8 @@ from openmdao.core.indepvarcomp import IndepVarComp
 from pytest import approx
 from stdatm import Atmosphere
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..cd0 import CD0
 from ..cd_compressibility import CdCompressibility
 from ..cd_trim import CdTrim
@@ -198,6 +200,8 @@ def test_induced_drag_coefficient():
         "data:aerodynamics:aircraft:high_speed:oswald_coefficient",
     ]
 
+    problems = []
+
     def get_coeff(mach, low_speed_aero=False):
         ivc = get_indep_var_comp(input_list)
         if low_speed_aero:
@@ -209,6 +213,7 @@ def test_induced_drag_coefficient():
                 "data:aerodynamics:aircraft:high_speed:oswald_coefficient", mach, units="unitless"
             )
         problem = run_system(InducedDragCoefficient(low_speed_aero=low_speed_aero), ivc)
+        problems.append(problem)
         if low_speed_aero:
             return problem["data:aerodynamics:aircraft:low_speed:CD:induced:coefficient"]
         else:
@@ -216,6 +221,11 @@ def test_induced_drag_coefficient():
 
     assert get_coeff(0.8490, True) == approx(0.0465, abs=1e-4)
     assert get_coeff(0.7451, False) == approx(0.0530, abs=1e-4)
+
+    # The derivative check reuses the problems above because their setup is
+    # much more expensive than the partials check itself.
+    for problem in problems:
+        assert_component_derivatives(problem)
 
 
 def test_cd0():
