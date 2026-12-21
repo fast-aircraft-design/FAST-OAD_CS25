@@ -28,6 +28,7 @@ from ..loads import ComputeLoads
 from ..sizing_loads.gust import GustLoads
 from ..sizing_loads.maneuver import ManeuverLoads
 from ..sizing_loads.sizing_loads_envelope import SizingLoadsEnvelope
+from ..sizing_loads.sizing_loads_max import SizingLoadsEnvelope as SizingLoadsMax
 
 
 def get_indep_var_comp(var_names):
@@ -179,6 +180,34 @@ def test_sizing_loads_envelope():
     assert problem["data:mission:sizing:cs25:envelope:max_load_factor_2"] == pytest.approx(
         3.75, abs=1e-6
     )
+    assert_component_derivatives(problem)
+
+
+def test_sizing_loads_max():
+    """Tests computation of the maximum sizing loads"""
+    ivc = om.IndepVarComp()
+    ivc.add_output("data:mission:sizing:cs25:envelope:max_sizing_load_1", 240.968, units="N")
+    ivc.add_output("data:mission:sizing:cs25:envelope:max_sizing_load_2", 254.13, units="N")
+    ivc.add_output("data:mission:sizing:cs25:envelope:max_load_factor_1", 3.75, units="unitless")
+    ivc.add_output("data:mission:sizing:cs25:envelope:max_load_factor_2", 3.75, units="unitless")
+
+    problem = run_system(SizingLoadsMax(), ivc)
+
+    assert problem["data:mission:sizing:cs25:sizing_load"] == pytest.approx(254.13, rel=1e-6)
+    assert problem["data:mission:sizing:cs25:sizing_load_factor"] == pytest.approx(3.75, rel=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Load case 1 becomes the maximum
+    problem.set_val("data:mission:sizing:cs25:envelope:max_sizing_load_1", val=284.242, units="N")
+    problem.set_val("data:mission:sizing:cs25:envelope:max_load_factor_1", val=4.198)
+    problem.run_model()
+
+    assert problem["data:mission:sizing:cs25:sizing_load"] == pytest.approx(284.242, rel=1e-6)
+    assert problem["data:mission:sizing:cs25:sizing_load_factor"] == pytest.approx(4.198, rel=1e-6)
+
     assert_component_derivatives(problem)
 
 
