@@ -338,6 +338,10 @@ def test_compute_vt_chords(input_xml):
     tip_chord = problem["data:geometry:vertical_tail:tip:chord"]
     assert tip_chord == pytest.approx(1.751, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_sweep(input_xml):
     """Tests computation of the vertical tail sweep"""
