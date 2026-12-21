@@ -26,11 +26,14 @@ from openmdao.core.indepvarcomp import IndepVarComp
 from pytest import approx
 from stdatm import Atmosphere
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..cd0 import CD0
 from ..cd_compressibility import CdCompressibility
 from ..cd_trim import CdTrim
 from ..compute_alpha import ComputeAlpha
 from ..compute_cl_alpha import ComputeCLAlpha
+from ..compute_max_cl_landing import ComputeMaxClLanding
 from ..compute_polar import ComputePolar
 from ..compute_reynolds import ComputeReynolds
 from ..high_lift_aero import ComputeDeltaHighLift
@@ -198,6 +201,8 @@ def test_induced_drag_coefficient():
         "data:aerodynamics:aircraft:high_speed:oswald_coefficient",
     ]
 
+    problems = []
+
     def get_coeff(mach, low_speed_aero=False):
         ivc = get_indep_var_comp(input_list)
         if low_speed_aero:
@@ -209,6 +214,7 @@ def test_induced_drag_coefficient():
                 "data:aerodynamics:aircraft:high_speed:oswald_coefficient", mach, units="unitless"
             )
         problem = run_system(InducedDragCoefficient(low_speed_aero=low_speed_aero), ivc)
+        problems.append(problem)
         if low_speed_aero:
             return problem["data:aerodynamics:aircraft:low_speed:CD:induced:coefficient"]
         else:
@@ -216,6 +222,11 @@ def test_induced_drag_coefficient():
 
     assert get_coeff(0.8490, True) == approx(0.0465, abs=1e-4)
     assert get_coeff(0.7451, False) == approx(0.0530, abs=1e-4)
+
+    # The derivative check reuses the problems above because their setup is
+    # much more expensive than the partials check itself.
+    for problem in problems:
+        assert_component_derivatives(problem)
 
 
 def test_cd0():
@@ -325,8 +336,10 @@ def test_cd_compressibility():
 
 def test_cd_trim():
     """Tests CdTrim"""
+    problem = None
 
     def get_cd_trim(cl):
+        nonlocal problem
         ivc = IndepVarComp()
         ivc.add_output(
             "data:aerodynamics:aircraft:high_speed:CL", 150 * [cl], units="unitless"
@@ -336,6 +349,10 @@ def test_cd_trim():
 
     assert get_cd_trim(0.5) == approx(0.0002945, abs=1e-6)
     assert get_cd_trim(0.9) == approx(0.0005301, abs=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_polar_high_speed():
@@ -627,6 +644,10 @@ def test_compute_alpha_low_speed():
         atol=1e-4,
     )
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_alpha_cruise():
     """Tests computation of the wing lift coefficient"""
@@ -650,3 +671,27 @@ def test_compute_alpha_cruise():
         np.linspace(-0.882832, 7.9454856, 101) + np.degrees(0.05 / 6.49),
         atol=1e-4,
     )
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+
+def test_compute_max_cl_landing():
+    """Tests ComputeMaxClLanding"""
+    ivc = IndepVarComp()
+    ivc.add_output("data:aerodynamics:aircraft:landing:CL_max_clean", 2.80, units="unitless")
+    ivc.add_output("data:aerodynamics:high_lift_devices:landing:CL", 0.50, units="unitless")
+    ivc.add_output(
+        "tuning:aerodynamics:aircraft:landing:CL_max:landing_gear_effect:k",
+        0.95,
+        units="unitless",
+    )
+
+    problem = run_system(ComputeMaxClLanding(), ivc)
+    cl_max = problem["data:aerodynamics:aircraft:landing:CL_max"]
+    assert cl_max == approx(3.135, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
