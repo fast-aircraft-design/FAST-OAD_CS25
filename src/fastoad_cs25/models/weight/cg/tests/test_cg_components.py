@@ -86,6 +86,10 @@ def test_compute_cg_control_surfaces():
     z_cg_a4 = problem.get_val("data:weight:airframe:flight_controls:CG:z", units="m")
     assert z_cg_a4 == pytest.approx(1.48, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:geometry:wing:dihedral", 6.0, units="deg")
     input_vars.add_output("data:geometry:wing:MAC:length", 4.457, units="m")
@@ -113,6 +117,14 @@ def test_compute_cg_control_surfaces():
     assert x_cg_a4 == pytest.approx(20.18, abs=1e-2)
     z_cg_a4 = problem.get_val("data:weight:airframe:flight_controls:CG:z", units="m")
     assert z_cg_a4 == pytest.approx(0.91, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    # kink:y is moved away from root:y to avoid checking the derivatives at the
+    # branch boundary of the component (no kink case).
+    problem.set_val("data:geometry:wing:kink:y", val=2.5, units="m")
+    problem.run_model()
+    assert_component_derivatives(problem)
 
 
 def test_compute_cg_loadcases(input_xml):
