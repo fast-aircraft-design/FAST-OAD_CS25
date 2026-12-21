@@ -414,25 +414,37 @@ def test_compute_navigation_systems_weight():
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:navigation:mass"] == pytest.approx(193, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     ivc = get_indep_var_comp(input_list)
     ivc.add_output("data:TLAR:range", 2000.0, units="NM")
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:navigation:mass"] == pytest.approx(493, abs=1)
+
+    assert_component_derivatives(problem)
 
     ivc = get_indep_var_comp(input_list)
     ivc.add_output("data:TLAR:range", 4000.0, units="NM")
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:navigation:mass"] == pytest.approx(743, abs=1)
 
+    assert_component_derivatives(problem)
+
     ivc = get_indep_var_comp(input_list)
     ivc.add_output("data:TLAR:range", 5000.0, units="NM")
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:navigation:mass"] == pytest.approx(843, abs=1)
 
+    assert_component_derivatives(problem)
+
     ivc = get_indep_var_comp(input_list)
     ivc.add_output("data:TLAR:range", 8000.0, units="NM")
     problem = run_system(component, ivc)
     assert problem["data:weight:systems:navigation:mass"] == pytest.approx(843, abs=1)
+
+    assert_component_derivatives(problem)
 
 
 def test_compute_transmissions_systems_weight():
