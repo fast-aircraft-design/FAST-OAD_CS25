@@ -23,6 +23,8 @@ import pytest
 from fastoad.io import VariableIO
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..geom_components.compute_wetted_area import ComputeWettedArea
 from ..geom_components.fuselage.compute_cnbeta_fuselage import ComputeCnBetaFuselage
 from ..geom_components.fuselage.compute_fuselage import (
@@ -162,6 +164,10 @@ def test_compute_ht_mac(input_xml):
     ht_y0 = problem["data:geometry:horizontal_tail:MAC:y"]
     assert ht_y0 == pytest.approx(2.519, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_ht_chord(input_xml):
     """Tests computation of the horizontal tail chords"""
@@ -183,6 +189,10 @@ def test_compute_ht_chord(input_xml):
     tip_chord = problem["data:geometry:horizontal_tail:tip:chord"]
     assert tip_chord == pytest.approx(1.322, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_ht_cl(input_xml):
     """Tests computation of the horizontal tail lift coefficient"""
@@ -199,6 +209,10 @@ def test_compute_ht_cl(input_xml):
 
     cl_alpha = problem["data:aerodynamics:horizontal_tail:high_speed:CL_alpha"]
     assert cl_alpha == pytest.approx(3.47, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_ht_sweep(input_xml):
@@ -220,6 +234,10 @@ def test_compute_ht_sweep(input_xml):
     sweep_100 = problem["data:geometry:horizontal_tail:sweep_100"]
     assert sweep_100 == pytest.approx(8.81, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_ht_local_positions(input_xml):
     """Tests computation of the horizontal tail local positions"""
@@ -239,6 +257,10 @@ def test_compute_ht_local_positions(input_xml):
     assert root_le_x_local == pytest.approx(0.0, abs=1e-2)
     tip_le_x_local = problem["data:geometry:horizontal_tail:tip:leading_edge:x:local"]
     assert tip_le_x_local == pytest.approx(4.036, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_ht_global_positions(input_xml):
@@ -309,6 +331,10 @@ def test_compute_vt_mac(input_xml):
     vt_z0 = problem["data:geometry:vertical_tail:MAC:z"]
     assert vt_z0 == pytest.approx(2.716, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_chords(input_xml):
     """Tests computation of the vertical tail chords"""
@@ -332,6 +358,10 @@ def test_compute_vt_chords(input_xml):
     tip_chord = problem["data:geometry:vertical_tail:tip:chord"]
     assert tip_chord == pytest.approx(1.751, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_sweep(input_xml):
     """Tests computation of the vertical tail sweep"""
@@ -354,6 +384,10 @@ def test_compute_vt_sweep(input_xml):
     sweep_100 = problem["data:geometry:vertical_tail:sweep_100"]
     assert sweep_100 == pytest.approx(13.35, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_distance(input_xml):
     """Tests computation of the vertical tail distance"""
@@ -369,6 +403,10 @@ def test_compute_vt_distance(input_xml):
 
     lp_vt = problem["data:geometry:vertical_tail:MAC:at25percent:x:from_wingMAC25"]
     assert lp_vt == pytest.approx(16.55, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_vt_cl(input_xml):
@@ -386,6 +424,10 @@ def test_compute_vt_cl(input_xml):
 
     cl_alpha = problem["data:aerodynamics:vertical_tail:high_speed:CL_alpha"]
     assert cl_alpha == pytest.approx(2.55, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_vt_local_positions(input_xml):
@@ -406,6 +448,10 @@ def test_compute_vt_local_positions(input_xml):
     assert root_le_x_local == pytest.approx(0.0, abs=1e-2)
     tip_le_x_local = problem["data:geometry:vertical_tail:tip:leading_edge:x:local"]
     assert tip_le_x_local == pytest.approx(5.657, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_vt_global_positions(input_xml):
@@ -451,3 +497,7 @@ def test_geometry_total_area(input_xml):
 
     total_surface = problem["data:geometry:aircraft:wetted_area"]
     assert total_surface == pytest.approx(783.997, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
