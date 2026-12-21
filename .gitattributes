@@ -1,0 +1,3 @@
+# Mark uv.lock as generated so GitHub collapses it and excludes from diff stats
+uv.lock linguist-generated=true
+docs/requirements.txt linguist-generated=true
