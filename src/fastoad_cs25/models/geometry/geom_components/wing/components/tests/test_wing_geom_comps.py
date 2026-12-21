@@ -202,6 +202,10 @@ def test_geometry_wing_mfw():
     mfw = problem["data:weight:aircraft:MFW"]
     assert mfw == pytest.approx(19284.7, abs=1e-1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_sweep():
     """Tests computation of the wing sweeps"""
