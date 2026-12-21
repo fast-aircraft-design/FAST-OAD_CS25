@@ -21,6 +21,8 @@ from fastoad.io import VariableIO
 from fastoad.testing import run_system
 from scipy.constants import g
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..loads import ComputeLoads
 from ..sizing_loads.gust import GustLoads
 from ..sizing_loads.maneuver import ManeuverLoads
@@ -83,6 +85,10 @@ def test_gust_load_factor():
 
     assert n1 == pytest.approx(4.198, abs=0.01)
     assert n2 == pytest.approx(3.81, abs=0.01)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_loads():
