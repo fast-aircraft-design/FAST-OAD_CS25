@@ -17,6 +17,8 @@ import pytest
 from fastoad.io import VariableIO
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..compute_aero_center import ComputeAeroCenter
 
 DATA_FOLDER_PATH = pth.join(pth.dirname(__file__), "data")
@@ -57,3 +59,7 @@ def test_compute_aero_center(input_xml):
 
     x_ac_ratio = problem["data:aerodynamics:high_speed:neutral_point:x"]
     assert x_ac_ratio == pytest.approx(0.422638, abs=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
