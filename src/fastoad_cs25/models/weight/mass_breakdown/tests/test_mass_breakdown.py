@@ -390,6 +390,14 @@ def test_compute_life_support_systems_weight():
     assert val6 == pytest.approx(275, abs=1)
     assert val7 == pytest.approx(416, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+    for tlar_range in [500.0, 2000.0, 3500.0, 5000.0, 7000.0]:
+        problem.set_val("data:TLAR:range", tlar_range, units="NM")
+        problem.run_model()
+        assert_component_derivatives(problem)
+
 
 def test_compute_navigation_systems_weight():
     """Tests navigation systems weight computation from sample XML data"""
