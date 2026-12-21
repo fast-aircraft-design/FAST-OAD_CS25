@@ -409,6 +409,10 @@ def test_compute_vt_cl(input_xml):
     cl_alpha = problem["data:aerodynamics:vertical_tail:high_speed:CL_alpha"]
     assert cl_alpha == pytest.approx(2.55, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_local_positions(input_xml):
     """Tests computation of the vertical tail local positions"""
