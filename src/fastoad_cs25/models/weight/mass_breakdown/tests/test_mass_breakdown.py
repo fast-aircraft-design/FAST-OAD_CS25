@@ -517,6 +517,10 @@ def test_compute_fixed_operational_systems_weight():
     assert val1 == pytest.approx(100, abs=1)
     assert val2 == pytest.approx(277, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_flight_kit_weight():
     """Tests flight kit weight computation from sample XML data"""
