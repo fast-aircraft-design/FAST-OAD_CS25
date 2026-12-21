@@ -19,6 +19,8 @@ import openmdao.api as om
 import pytest
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..compute_b_50 import ComputeB50
 from ..compute_center_chord import ComputeCenterChord
 from ..compute_l1_l4 import ComputeL1AndL4Wing
@@ -377,6 +379,10 @@ def test_geometry_wing_y():
     assert wing_y3 == pytest.approx(6.88, abs=1e-2)
     wing_y4 = problem["data:geometry:wing:tip:y"]
     assert wing_y4 == pytest.approx(17.2, abs=1e-1)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
     # With no kink
     input_vars = om.IndepVarComp()
