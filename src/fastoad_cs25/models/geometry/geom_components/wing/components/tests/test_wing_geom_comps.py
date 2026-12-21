@@ -19,6 +19,8 @@ import openmdao.api as om
 import pytest
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..compute_b_50 import ComputeB50
 from ..compute_center_chord import ComputeCenterChord
 from ..compute_l1_l4 import ComputeL1AndL4Wing
@@ -66,6 +68,10 @@ def test_geometry_wing_l1_l4():
     wing_l4 = problem["data:geometry:wing:tip:chord"]
     assert wing_l4 == pytest.approx(1.882, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     # With non-zero inner trailing edge sweep angle
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:geometry:wing:area", 114.011, units="m**2")
@@ -82,6 +88,10 @@ def test_geometry_wing_l1_l4():
     assert wing_l1 == pytest.approx(4.952, abs=1e-3)
     wing_l4 = problem["data:geometry:wing:tip:chord"]
     assert wing_l4 == pytest.approx(1.882, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_correction_for_negative_l1(caplog):
@@ -113,6 +123,10 @@ def test_correction_for_negative_l1(caplog):
 
     assert expected_core in caplog.text, f"Expected warning not found in logs. Logs: {caplog.text}"
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_l2_l3():
     """Tests computation of the wing chords (l2 and l3)"""
@@ -137,6 +151,10 @@ def test_geometry_wing_l2_l3():
     taper_ratio = problem["data:geometry:wing:taper_ratio"]
     assert taper_ratio == pytest.approx(0.301, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     # With no kink
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:geometry:fuselage:maximum_width", 3.92, units="m")
@@ -157,6 +175,14 @@ def test_geometry_wing_l2_l3():
     assert wing_l3 == pytest.approx(4.953, abs=1e-3)
     taper_ratio = problem["data:geometry:wing:taper_ratio"]
     assert taper_ratio == pytest.approx(0.38, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    # kink:y is moved away from root:y to avoid checking the derivatives at the
+    # branch boundary of the component (no kink case).
+    problem.set_val("data:geometry:wing:kink:y", val=1.5, units="m")
+    problem.run_model()
+    assert_component_derivatives(problem)
 
 
 def test_geometry_wing_mac():
@@ -180,6 +206,10 @@ def test_geometry_wing_mac():
     assert wing_x0 == pytest.approx(2.361, abs=1e-3)
     wing_y0 = problem["data:geometry:wing:MAC:y"]
     assert wing_y0 == pytest.approx(6.293, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_geometry_wing_mfw():
@@ -261,6 +291,16 @@ def test_geometry_compute_center_chord():
         "data:geometry:wing:center:leading_edge:x:local", units="m"
     )
     assert x_leading_edge_center == pytest.approx(-1.022, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Without kink: kink:y is moved below root:y to avoid checking the derivatives
+    # at the branch boundary of the component
+    problem.set_val("data:geometry:wing:kink:y", val=1.5, units="m")
+    problem.run_model()
+    assert_component_derivatives(problem)
 
 
 def test_geometry_wing_sweep_complete():
