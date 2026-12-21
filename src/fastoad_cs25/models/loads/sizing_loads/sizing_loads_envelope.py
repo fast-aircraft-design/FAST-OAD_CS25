@@ -64,7 +64,7 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
                 "data:mission:sizing:cs25:gust:load_factor_1",
                 "data:mission:sizing:cs25:maneuver:load_factor_1",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:mission:sizing:cs25:envelope:max_load_factor_2",
@@ -72,7 +72,7 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
                 "data:mission:sizing:cs25:gust:load_factor_2",
                 "data:mission:sizing:cs25:maneuver:load_factor_2",
             ],
-            method="fd",
+            method="exact",
         )
 
         # Sizing load outputs
@@ -83,7 +83,7 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
                 "data:mission:sizing:cs25:maneuver:load_factor_1",
                 "data:weight:aircraft:MZFW",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:mission:sizing:cs25:envelope:max_sizing_load_2",
@@ -92,8 +92,9 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
                 "data:mission:sizing:cs25:maneuver:load_factor_2",
                 "data:weight:aircraft:MFW",
                 "data:weight:aircraft:MTOW",
+                "data:weight:aircraft:MZFW",
             ],
-            method="fd",
+            method="exact",
         )
 
     def compute(self, inputs, outputs, discrete_inputs=None, discrete_outputs=None):
@@ -126,3 +127,69 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
         outputs["data:mission:sizing:cs25:envelope:max_load_factor_2"] = n2
         outputs["data:mission:sizing:cs25:envelope:max_sizing_load_1"] = n1m1
         outputs["data:mission:sizing:cs25:envelope:max_sizing_load_2"] = n2m2
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        mzfw = inputs["data:weight:aircraft:MZFW"]
+        mfw = inputs["data:weight:aircraft:MFW"]
+        mtow = inputs["data:weight:aircraft:MTOW"]
+        n1_maneuver = inputs["data:mission:sizing:cs25:maneuver:load_factor_1"]
+        n2_maneuver = inputs["data:mission:sizing:cs25:maneuver:load_factor_2"]
+        n1_gust = inputs["data:mission:sizing:cs25:gust:load_factor_1"]
+        n2_gust = inputs["data:mission:sizing:cs25:gust:load_factor_2"]
+
+        m1 = 1.05 * mzfw
+        if not self.options["fuel_load_alleviation"]:
+            m2 = mtow
+            d_m2_d_mfw, d_m2_d_mtow, d_m2_d_mzfw = 0.0, 1.0, 0.0
+        else:
+            if 0.8 * mfw < mtow - mzfw:
+                mcv = 0.8 * mfw
+                d_mcv_d_mfw, d_mcv_d_mtow, d_mcv_d_mzfw = 0.8, 0.0, 0.0
+            else:
+                mcv = mtow - mzfw
+                d_mcv_d_mfw, d_mcv_d_mtow, d_mcv_d_mzfw = 0.0, 1.0, -1.0
+            m2 = mtow - 0.55 * mcv
+            d_m2_d_mfw = -0.55 * d_mcv_d_mfw
+            d_m2_d_mtow = 1.0 - 0.55 * d_mcv_d_mtow
+            d_m2_d_mzfw = -0.55 * d_mcv_d_mzfw
+
+        gust_1_active = n1_gust >= n1_maneuver
+        gust_2_active = n2_gust >= n2_maneuver
+        n1 = n1_gust if gust_1_active else n1_maneuver
+        n2 = n2_gust if gust_2_active else n2_maneuver
+
+        load_factor_1 = "data:mission:sizing:cs25:envelope:max_load_factor_1"
+        load_factor_2 = "data:mission:sizing:cs25:envelope:max_load_factor_2"
+        sizing_load_1 = "data:mission:sizing:cs25:envelope:max_sizing_load_1"
+        sizing_load_2 = "data:mission:sizing:cs25:envelope:max_sizing_load_2"
+
+        partials[load_factor_1, "data:mission:sizing:cs25:gust:load_factor_1"] = (
+            1.0 if gust_1_active else 0.0
+        )
+        partials[load_factor_1, "data:mission:sizing:cs25:maneuver:load_factor_1"] = (
+            0.0 if gust_1_active else 1.0
+        )
+        partials[load_factor_2, "data:mission:sizing:cs25:gust:load_factor_2"] = (
+            1.0 if gust_2_active else 0.0
+        )
+        partials[load_factor_2, "data:mission:sizing:cs25:maneuver:load_factor_2"] = (
+            0.0 if gust_2_active else 1.0
+        )
+
+        partials[sizing_load_1, "data:mission:sizing:cs25:gust:load_factor_1"] = (
+            m1 * g if gust_1_active else 0.0
+        )
+        partials[sizing_load_1, "data:mission:sizing:cs25:maneuver:load_factor_1"] = (
+            0.0 if gust_1_active else m1 * g
+        )
+        partials[sizing_load_1, "data:weight:aircraft:MZFW"] = n1 * 1.05 * g
+
+        partials[sizing_load_2, "data:mission:sizing:cs25:gust:load_factor_2"] = (
+            m2 * g if gust_2_active else 0.0
+        )
+        partials[sizing_load_2, "data:mission:sizing:cs25:maneuver:load_factor_2"] = (
+            0.0 if gust_2_active else m2 * g
+        )
+        partials[sizing_load_2, "data:weight:aircraft:MFW"] = n2 * g * d_m2_d_mfw
+        partials[sizing_load_2, "data:weight:aircraft:MTOW"] = n2 * g * d_m2_d_mtow
+        partials[sizing_load_2, "data:weight:aircraft:MZFW"] = n2 * g * d_m2_d_mzfw
