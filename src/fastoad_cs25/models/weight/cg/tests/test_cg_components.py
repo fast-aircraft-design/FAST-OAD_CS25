@@ -874,3 +874,7 @@ def test_geometry_update_mlg(input_xml):
 
     cg_a51 = problem.get_val("data:weight:airframe:landing_gear:main:CG:x", units="m")
     assert cg_a51 == pytest.approx(18.00, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
