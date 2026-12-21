@@ -185,6 +185,10 @@ def test_compute_ht_chord(input_xml):
     tip_chord = problem["data:geometry:horizontal_tail:tip:chord"]
     assert tip_chord == pytest.approx(1.322, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_ht_cl(input_xml):
     """Tests computation of the horizontal tail lift coefficient"""
