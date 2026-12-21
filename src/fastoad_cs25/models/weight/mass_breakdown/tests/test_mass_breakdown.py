@@ -635,6 +635,10 @@ def test_compute_security_kit_weight():
     val = problem["data:weight:furniture:security_kit:mass"]
     assert val == pytest.approx(225, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_toilets_weight():
     """Tests toilets weight computation from sample XML data"""
