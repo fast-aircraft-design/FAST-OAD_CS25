@@ -337,6 +337,10 @@ def test_compute_power_systems_weight():
     assert val2 == pytest.approx(1297, abs=1)
     assert val3 == pytest.approx(747, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_life_support_systems_weight():
     """Tests life support systems weight computation from sample XML data"""
