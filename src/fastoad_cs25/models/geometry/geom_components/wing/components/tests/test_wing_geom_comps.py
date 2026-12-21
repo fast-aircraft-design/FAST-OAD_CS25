@@ -292,6 +292,16 @@ def test_geometry_compute_center_chord():
     )
     assert x_leading_edge_center == pytest.approx(-1.022, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Without kink: kink:y is moved below root:y to avoid checking the derivatives
+    # at the branch boundary of the component
+    problem.set_val("data:geometry:wing:kink:y", val=1.5, units="m")
+    problem.run_model()
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_sweep_complete():
     """Tests computation of the wing sweeps."""
