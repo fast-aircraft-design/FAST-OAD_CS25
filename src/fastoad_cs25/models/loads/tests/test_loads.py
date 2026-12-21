@@ -16,6 +16,7 @@ Test module for load functions.
 
 from pathlib import Path
 
+import openmdao.api as om
 import pytest
 from fastoad.io import VariableIO
 from fastoad.testing import run_system
@@ -47,6 +48,38 @@ def get_indep_var_comp(var_names):
 def test__n_maneuver(w_kg, expected):
     result = ManeuverLoads._ManeuverLoads__n_maneuver(w_kg)
     assert result == pytest.approx(expected, abs=0.01)
+
+
+def test_maneuver_loads():
+    """Tests computation of maneuver load factors"""
+    # With a prescribed maneuver load factor
+    ivc = om.IndepVarComp()
+    ivc.add_output("data:load_case:maneuver_load_factor", val=2.5, units="unitless")
+    ivc.add_output("data:mission:sizing:cs25:safety_factor", val=1.5, units="unitless")
+    ivc.add_output("data:weight:aircraft:MTOW", val=75798.0, units="kg")
+    problem = run_system(ManeuverLoads(), ivc)
+
+    n1 = problem["data:mission:sizing:cs25:maneuver:load_factor_1"]
+    n2 = problem["data:mission:sizing:cs25:maneuver:load_factor_2"]
+    assert n1 == pytest.approx(3.75, abs=1e-6)
+    assert n2 == pytest.approx(3.75, abs=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Without prescribed maneuver load factor, the CS 25.337 evaluation is used
+    problem.set_val("data:load_case:maneuver_load_factor", val=0.0)
+    # MTOW moved away from the clipping boundaries of the load factor
+    problem.set_val("data:weight:aircraft:MTOW", val=17000.0, units="kg")
+    problem.run_model()
+
+    n1 = problem["data:mission:sizing:cs25:maneuver:load_factor_1"]
+    n2 = problem["data:mission:sizing:cs25:maneuver:load_factor_2"]
+    assert n1 == pytest.approx(4.516, abs=1e-2)
+    assert n2 == pytest.approx(4.516, abs=1e-2)
+
+    assert_component_derivatives(problem)
 
 
 def test_gust_load_factor():
