@@ -360,6 +360,10 @@ def test_geometry_wing_x():
     wing_x4 = problem["data:geometry:wing:tip:leading_edge:x:local"]
     assert wing_x4 == pytest.approx(7.222, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_y():
     """Tests computation of the wing Ys"""
