@@ -564,6 +564,14 @@ def test_compute_cargo_configuration_weight():
     val = problem["data:weight:furniture:cargo_configuration:mass"]
     assert val == pytest.approx(39.3, abs=0.1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    # The seat count is moved away from the branch boundary of the component.
+    for seat_count in [4.0, 8.0]:
+        problem.set_val("data:geometry:cabin:seats:economical:count_by_row", seat_count)
+        problem.run_model()
+        assert_component_derivatives(problem)
+
 
 def test_compute_passenger_seats_weight():
     """Tests passenger seats weight computation from sample XML data"""
