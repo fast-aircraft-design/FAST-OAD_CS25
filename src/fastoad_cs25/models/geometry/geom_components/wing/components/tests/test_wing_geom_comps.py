@@ -358,6 +358,10 @@ def test_geometry_wing_wet_area():
     wet_area = problem["data:geometry:wing:wetted_area"]
     assert wet_area == pytest.approx(200.607, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_x():
     """Tests computation of the wing Xs"""
