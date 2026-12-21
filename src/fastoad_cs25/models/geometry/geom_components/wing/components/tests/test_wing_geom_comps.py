@@ -238,6 +238,10 @@ def test_geometry_wing_sweep_inner():
     sweep_100_inner = problem["data:geometry:wing:sweep_100_inner"]
     assert sweep_100_inner == pytest.approx(0.0, abs=1e-1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     # With ratio = 1.0
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:geometry:wing:kink:y", 6.321, units="m")
