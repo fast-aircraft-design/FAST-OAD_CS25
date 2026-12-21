@@ -151,6 +151,10 @@ def test_geometry_wing_l2_l3():
     taper_ratio = problem["data:geometry:wing:taper_ratio"]
     assert taper_ratio == pytest.approx(0.301, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     # With no kink
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:geometry:fuselage:maximum_width", 3.92, units="m")
@@ -171,6 +175,14 @@ def test_geometry_wing_l2_l3():
     assert wing_l3 == pytest.approx(4.953, abs=1e-3)
     taper_ratio = problem["data:geometry:wing:taper_ratio"]
     assert taper_ratio == pytest.approx(0.38, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    # kink:y is moved away from root:y to avoid checking the derivatives at the
+    # branch boundary of the component (no kink case).
+    problem.set_val("data:geometry:wing:kink:y", val=1.5, units="m")
+    problem.run_model()
+    assert_component_derivatives(problem)
 
 
 def test_geometry_wing_mac():
