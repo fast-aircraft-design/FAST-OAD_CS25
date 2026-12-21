@@ -254,6 +254,10 @@ def test_compute_ht_local_positions(input_xml):
     tip_le_x_local = problem["data:geometry:horizontal_tail:tip:leading_edge:x:local"]
     assert tip_le_x_local == pytest.approx(4.036, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_ht_global_positions(input_xml):
     """Tests computation of the horizontal tail global positions"""
