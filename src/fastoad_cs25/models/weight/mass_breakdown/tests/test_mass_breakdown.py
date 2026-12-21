@@ -289,6 +289,10 @@ def test_compute_fuel_lines_weight():
     val = problem["data:weight:propulsion:fuel_lines:mass"]
     assert val == pytest.approx(457, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_unconsumables_weight():
     """Tests "unconsumables" weight computation from sample XML data"""
