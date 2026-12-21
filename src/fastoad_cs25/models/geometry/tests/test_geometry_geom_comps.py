@@ -23,6 +23,8 @@ import pytest
 from fastoad.io import VariableIO
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..geom_components.compute_wetted_area import ComputeWettedArea
 from ..geom_components.fuselage.compute_cnbeta_fuselage import ComputeCnBetaFuselage
 from ..geom_components.fuselage.compute_fuselage import (
@@ -451,3 +453,7 @@ def test_geometry_total_area(input_xml):
 
     total_surface = problem["data:geometry:aircraft:wetted_area"]
     assert total_surface == pytest.approx(783.997, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
