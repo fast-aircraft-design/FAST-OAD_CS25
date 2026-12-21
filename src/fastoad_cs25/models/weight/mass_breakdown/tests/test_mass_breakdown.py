@@ -81,6 +81,10 @@ def test_compute_payload():
     assert problem["data:weight:aircraft:payload"] == pytest.approx(150.0, abs=0.1)
     assert problem["data:weight:aircraft:max_payload"] == pytest.approx(300.0, abs=0.1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_wing_weight():
     """Tests wing weight computation from sample XML data"""
