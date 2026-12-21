@@ -863,6 +863,10 @@ def test_compute_vt_cg(input_xml):
     z_cg_a32 = problem.get_val("data:weight:airframe:vertical_tail:CG:z", units="m")
     assert z_cg_a32 == pytest.approx(6.286, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_update_mlg(input_xml):
     """Tests computation of the main landing gear"""
