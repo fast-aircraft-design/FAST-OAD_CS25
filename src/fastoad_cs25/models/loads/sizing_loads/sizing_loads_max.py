@@ -40,14 +40,20 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
     def setup_partials(self):
         self.declare_partials(
             "data:mission:sizing:cs25:sizing_load",
-            "*",
-            method="fd",
+            [
+                "data:mission:sizing:cs25:envelope:max_sizing_load_1",
+                "data:mission:sizing:cs25:envelope:max_sizing_load_2",
+            ],
+            method="exact",
         )
 
         self.declare_partials(
             "data:mission:sizing:cs25:sizing_load_factor",
-            "*",
-            method="fd",
+            [
+                "data:mission:sizing:cs25:envelope:max_load_factor_1",
+                "data:mission:sizing:cs25:envelope:max_load_factor_2",
+            ],
+            method="exact",
         )
 
     def compute(self, inputs, outputs, discrete_inputs=None, discrete_outputs=None):
@@ -62,3 +68,25 @@ class SizingLoadsEnvelope(om.ExplicitComponent):
 
         outputs["data:mission:sizing:cs25:sizing_load"] = nm
         outputs["data:mission:sizing:cs25:sizing_load_factor"] = n
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        n1m1 = inputs["data:mission:sizing:cs25:envelope:max_sizing_load_1"]
+        n2m2 = inputs["data:mission:sizing:cs25:envelope:max_sizing_load_2"]
+
+        sizing_load = "data:mission:sizing:cs25:sizing_load"
+        sizing_load_factor = "data:mission:sizing:cs25:sizing_load_factor"
+
+        load_case_1_active = n1m1 >= n2m2
+
+        partials[sizing_load, "data:mission:sizing:cs25:envelope:max_sizing_load_1"] = (
+            1.0 if load_case_1_active else 0.0
+        )
+        partials[sizing_load, "data:mission:sizing:cs25:envelope:max_sizing_load_2"] = (
+            0.0 if load_case_1_active else 1.0
+        )
+        partials[sizing_load_factor, "data:mission:sizing:cs25:envelope:max_load_factor_1"] = (
+            1.0 if load_case_1_active else 0.0
+        )
+        partials[sizing_load_factor, "data:mission:sizing:cs25:envelope:max_load_factor_2"] = (
+            0.0 if load_case_1_active else 1.0
+        )
