@@ -338,7 +338,7 @@
             <lc1>
                 <U_gust units="m/s">
                     15.25<!--gust vertical speed for sizing load case 1 (gust with minimum aircraft mass)--></U_gust>
-                <Vc_EAS units="m/s">
+                <Vc_EAS units="kn">
                     375.0<!--equivalent air speed for sizing load case 1 (gust with minimum aircraft mass)--></Vc_EAS>
                 <altitude units="ft">
                     20000.0<!--altitude for sizing load case 1 (gust with minimum aircraft mass)--></altitude>
@@ -347,7 +347,7 @@
                 <U_gust units="m/s">
                     15.25<!--gust vertical speed for sizing load case 2 (gust with maximum aircraft mass)--></U_gust>
                 <Vc_EAS units="kn">
-                    728.9416846652267<!--equivalent air speed for sizing load case 2 (gust with maximum aircraft mass)--></Vc_EAS>
+                    375.0<!--equivalent air speed for sizing load case 2 (gust with maximum aircraft mass)--></Vc_EAS>
                 <altitude units="ft">
                     20000.0<!--altitude for sizing load case 2 (gust with maximum aircraft mass)--></altitude>
             </lc2>
