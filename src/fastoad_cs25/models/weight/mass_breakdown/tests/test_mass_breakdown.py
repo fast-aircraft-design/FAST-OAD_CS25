@@ -211,6 +211,10 @@ def test_compute_landing_gear_weight():
     assert val1 == pytest.approx(2144, abs=1)
     assert val2 == pytest.approx(379, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_pylons_weight():
     """Tests pylons weight computation from sample XML data"""
