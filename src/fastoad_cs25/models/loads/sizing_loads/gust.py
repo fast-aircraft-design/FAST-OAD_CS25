@@ -54,35 +54,37 @@ class GustLoads(om.ExplicitComponent):
         self.add_output("data:mission:sizing:cs25:gust:load_factor_2", units="unitless")
 
     def setup_partials(self):
+        load_case_1_inputs = [
+            "data:geometry:wing:area",
+            "data:geometry:wing:span",
+            "data:weight:aircraft:MZFW",
+            "data:aerodynamics:aircraft:high_speed:CL_alpha",
+            "data:load_case:lc1:U_gust",
+            "data:load_case:lc1:altitude",
+            "data:load_case:lc1:Vc_EAS",
+            "data:load_case:gust_intensity",
+            "data:mission:sizing:cs25:safety_factor",
+        ]
+        load_case_2_inputs = [
+            "data:geometry:wing:area",
+            "data:geometry:wing:span",
+            "data:weight:aircraft:MTOW",
+            "data:aerodynamics:aircraft:high_speed:CL_alpha",
+            "data:load_case:lc2:U_gust",
+            "data:load_case:lc2:altitude",
+            "data:load_case:lc2:Vc_EAS",
+            "data:load_case:gust_intensity",
+            "data:mission:sizing:cs25:safety_factor",
+        ]
         self.declare_partials(
             "data:mission:sizing:cs25:gust:load_factor_1",
-            [
-                "data:geometry:wing:area",
-                "data:geometry:wing:span",
-                "data:weight:aircraft:MZFW",
-                "data:aerodynamics:aircraft:high_speed:CL_alpha",
-                "data:load_case:lc1:U_gust",
-                "data:load_case:lc1:altitude",
-                "data:load_case:lc1:Vc_EAS",
-                "data:load_case:gust_intensity",
-                "data:mission:sizing:cs25:safety_factor",
-            ],
-            method="fd",
+            load_case_1_inputs,
+            method="exact",
         )
         self.declare_partials(
             "data:mission:sizing:cs25:gust:load_factor_2",
-            [
-                "data:geometry:wing:area",
-                "data:geometry:wing:span",
-                "data:weight:aircraft:MTOW",
-                "data:aerodynamics:aircraft:high_speed:CL_alpha",
-                "data:load_case:lc2:U_gust",
-                "data:load_case:lc2:altitude",
-                "data:load_case:lc2:Vc_EAS",
-                "data:load_case:gust_intensity",
-                "data:mission:sizing:cs25:safety_factor",
-            ],
-            method="fd",
+            load_case_2_inputs,
+            method="exact",
         )
 
     def compute(self, inputs, outputs, discrete_inputs=None, discrete_outputs=None):
@@ -133,6 +135,95 @@ class GustLoads(om.ExplicitComponent):
 
         outputs["data:mission:sizing:cs25:gust:load_factor_1"] = n1
         outputs["data:mission:sizing:cs25:gust:load_factor_2"] = n2
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        sea_level_density = Atmosphere(0).density
+        wing_area = inputs["data:geometry:wing:area"]
+        span = inputs["data:geometry:wing:span"]
+        mzfw = inputs["data:weight:aircraft:MZFW"]
+        mtow = inputs["data:weight:aircraft:MTOW"]
+        cl_alpha = inputs["data:aerodynamics:aircraft:high_speed:CL_alpha"]
+        gust_intensity = inputs["data:load_case:gust_intensity"]
+        safety_factor = inputs["data:mission:sizing:cs25:safety_factor"]
+
+        for load_case, mass, mass_input, mass_scale in (
+            (1, 1.05 * mzfw, "data:weight:aircraft:MZFW", 1.05),
+            (2, mtow, "data:weight:aircraft:MTOW", 1.0),
+        ):
+            u_gust = inputs[f"data:load_case:lc{load_case}:U_gust"]
+            altitude = inputs[f"data:load_case:lc{load_case}:altitude"]
+            vc_eas = inputs[f"data:load_case:lc{load_case}:Vc_EAS"]
+            rho = Atmosphere(altitude).density
+
+            n_gust, d_n_gust = self._n_gust_and_partials(
+                mass, wing_area, span, rho, sea_level_density, vc_eas, cl_alpha, u_gust
+            )
+
+            output = f"data:mission:sizing:cs25:gust:load_factor_{load_case}"
+            scale = safety_factor * gust_intensity
+
+            partials[output, "data:geometry:wing:area"] = scale * d_n_gust["wing_area"]
+            partials[output, "data:geometry:wing:span"] = scale * d_n_gust["span"]
+            partials[output, mass_input] = scale * d_n_gust["mass"] * mass_scale
+            partials[output, "data:aerodynamics:aircraft:high_speed:CL_alpha"] = (
+                scale * d_n_gust["cl_alpha"]
+            )
+            partials[output, f"data:load_case:lc{load_case}:U_gust"] = scale * d_n_gust["u_gust"]
+            partials[output, f"data:load_case:lc{load_case}:altitude"] = (
+                scale * d_n_gust["rho"] * self._density_derivative(altitude)
+            )
+            partials[output, f"data:load_case:lc{load_case}:Vc_EAS"] = scale * d_n_gust["vc_eas"]
+            partials[output, "data:load_case:gust_intensity"] = safety_factor * n_gust
+            partials[output, "data:mission:sizing:cs25:safety_factor"] = gust_intensity * n_gust
+
+    @staticmethod
+    def _density_derivative(altitude):
+        """Derivative of the air density w.r.t. altitude (in ft), by central difference."""
+        step = 1.0
+        return (Atmosphere(altitude + step).density - Atmosphere(altitude - step).density) / (
+            2 * step
+        )
+
+    @staticmethod
+    def _n_gust_and_partials(
+        mass, wing_area, span, rho, sea_level_density, vc_eas, cl_alpha, u_gust
+    ):
+        """
+        Computes a reference vertical gust load factor and its analytic derivatives.
+
+        :return: (n_gust, derivatives of n_gust with respect to mass, wing area, span,
+                 air density, Vc_EAS, CL_alpha and U_gust)
+        """
+        chord_geom = wing_area / span
+        mu_g = 2 * mass / rho / wing_area / chord_geom / cl_alpha
+        k_g = 0.88 * mu_g / (5.3 + mu_g)  # attenuation factor
+        factor = sea_level_density / 2 / g
+        speed_ratio = vc_eas * cl_alpha / (mass / wing_area)
+        n_gust = 1 + factor * k_g * u_gust * speed_ratio
+
+        dk_dmu = 0.88 * 5.3 / (5.3 + mu_g) ** 2
+        d_mu = {
+            "mass": mu_g / mass,
+            "wing_area": -2 * mu_g / wing_area,
+            "span": mu_g / span,
+            "rho": -mu_g / rho,
+            "cl_alpha": -mu_g / cl_alpha,
+        }
+        d_speed_ratio = {
+            "mass": -speed_ratio / mass,
+            "wing_area": speed_ratio / wing_area,
+            "cl_alpha": speed_ratio / cl_alpha,
+        }
+
+        derivatives = {
+            key: factor
+            * u_gust
+            * (dk_dmu * d_mu[key] * speed_ratio + k_g * d_speed_ratio.get(key, 0.0))
+            for key in ("mass", "wing_area", "span", "rho", "cl_alpha")
+        }
+        derivatives["u_gust"] = factor * k_g * speed_ratio
+        derivatives["vc_eas"] = factor * k_g * u_gust * cl_alpha * wing_area / mass
+        return n_gust, derivatives
 
     @staticmethod
     def __n_gust(mass, wing_area, rho, sea_level_density, chord_geom, vc_eas, cl_alpha, u_gust):
