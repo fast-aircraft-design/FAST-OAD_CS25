@@ -589,6 +589,14 @@ def test_compute_passenger_seats_weight():
     val = problem["data:weight:furniture:passenger_seats:mass"]
     assert val == pytest.approx(1500, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+    for tlar_range in [500.0, 2000.0, 3500.0, 5000.0, 7000.0]:
+        problem.set_val("data:TLAR:range", tlar_range, units="NM")
+        problem.run_model()
+        assert_component_derivatives(problem)
+
 
 def test_compute_food_water_weight():
     """Tests food water weight computation from sample XML data"""
