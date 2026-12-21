@@ -384,6 +384,10 @@ def test_compute_vt_sweep(input_xml):
     sweep_100 = problem["data:geometry:vertical_tail:sweep_100"]
     assert sweep_100 == pytest.approx(13.35, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_distance(input_xml):
     """Tests computation of the vertical tail distance"""
