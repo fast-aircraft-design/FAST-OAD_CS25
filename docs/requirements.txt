@@ -18,7 +18,7 @@ argon2-cffi==25.1.0
     # via jupyter-server
 argon2-cffi-bindings==26.2.0
     # via argon2-cffi
-arrow==1.4.0
+arrow==1.4.0 ; python_full_version < '3.15'
     # via isoduration
 asttokens==3.0.2
     # via stack-data
@@ -98,11 +98,13 @@ exceptiongroup==1.3.2 ; python_full_version < '3.11'
     #   ipython
 executing==2.3.0
     # via stack-data
-fast-oad-core==1.11.0
+fast-oad-core==1.11.0 ; python_full_version < '3.15'
+    # via fast-oad-cs25
+fast-oad-core @ git+https://github.com/fast-aircraft-design/FAST-OAD.git@fc2f23c3cd92a9632829186b4dbb7ce9e57bd8c1 ; python_full_version >= '3.15'
     # via fast-oad-cs25
 fastjsonschema==2.22.3
     # via nbformat
-fqdn==1.6.0
+fqdn==1.6.0 ; python_full_version < '3.15'
     # via jsonschema
 h11==0.16.0 ; python_full_version < '3.11' or sys_platform != 'emscripten'
     # via
@@ -152,7 +154,7 @@ ipywidgets==8.1.8
     #   anywidget
     #   fast-oad-core
     #   ipysheet
-isoduration==20.11.0
+isoduration==20.11.0 ; python_full_version < '3.15'
     # via jsonschema
 jedi==0.20.2
     # via ipython
@@ -165,7 +167,7 @@ jinja2==3.1.6
     #   sphinx
 json5==0.17.3
     # via jupyterlab-server
-jsonpointer==3.12
+jsonpointer==3.12 ; python_full_version < '3.15'
     # via jsonschema
 jsonrpclib-pelix==1.2.1
     # via ipopo
@@ -220,7 +222,7 @@ jupyterlab-widgets==3.0.15
     # via
     #   fast-oad-core
     #   ipywidgets
-lark==1.3.1
+lark==1.3.1 ; python_full_version < '3.15'
     # via rfc3987-syntax
 latexcodec==3.0.1
     # via pybtex
@@ -286,6 +288,7 @@ numpy==2.5.5 ; python_full_version >= '3.12'
     #   fast-oad-core
     #   openmdao
     #   pandas
+    #   pydoe
     #   pydoe3
     #   scipy
     #   stdatm
@@ -312,7 +315,9 @@ packaging==26.4
     #   plotly
     #   sphinx
     #   wop
-pandas==2.3.3
+pandas==2.3.3 ; python_full_version < '3.15'
+    # via fast-oad-core
+pandas==3.1.2 ; python_full_version >= '3.15'
     # via fast-oad-core
 pandocfilters==1.5.1
     # via nbconvert
@@ -356,7 +361,9 @@ pycparser==3.11 ; python_full_version < '3.11' and implementation_name != 'PyPy'
     # via cffi
 pycparser==3.12 ; python_full_version >= '3.11' and implementation_name != 'PyPy'
     # via cffi
-pydoe3==1.6.2
+pydoe==1.8.0 ; python_full_version >= '3.15'
+    # via fast-oad-core
+pydoe3==1.6.2 ; python_full_version < '3.15'
     # via fast-oad-core
 pygments==2.21.0
     # via
@@ -381,7 +388,7 @@ python-dateutil==4.0.0 ; python_full_version >= '3.11'
     #   pandas
 python-json-logger==4.2.0
     # via jupyter-events
-pytz==2026.6
+pytz==2026.6 ; python_full_version < '3.15'
     # via pandas
 pywinpty==3.1.2 ; os_name == 'nt'
     # via
@@ -416,7 +423,7 @@ rfc3986-validator==0.1.1
     # via
     #   jsonschema
     #   jupyter-events
-rfc3987-syntax==1.1.0
+rfc3987-syntax==1.1.0 ; python_full_version < '3.15'
     # via jsonschema
 rich==14.3.4
     # via fast-oad-core
@@ -432,7 +439,7 @@ rpds-py==2026.9.1 ; python_full_version >= '3.11'
     #   referencing
 ruamel-yaml==0.18.17
     # via fast-oad-core
-ruamel-yaml-clib==0.2.15 ; platform_python_implementation == 'CPython'
+ruamel-yaml-clib==0.2.15 ; python_full_version < '3.15' and platform_python_implementation == 'CPython'
     # via ruamel-yaml
 scipy==1.15.3 ; python_full_version < '3.11'
     # via
@@ -450,6 +457,7 @@ scipy==1.18.1 ; python_full_version >= '3.12'
     # via
     #   fast-oad-core
     #   openmdao
+    #   pydoe
     #   pydoe3
     #   stdatm
 send2trash==2.2.0
@@ -584,13 +592,13 @@ tzdata==2026.6
     #   arrow
     #   pandas
     #   python-dateutil
-uri-template==1.3.0
+uri-template==1.3.0 ; python_full_version < '3.15'
     # via jsonschema
 urllib3==2.8.1
     # via requests
 wcwidth==0.9.6
     # via prompt-toolkit
-webcolors==25.10.0
+webcolors==25.10.0 ; python_full_version < '3.15'
     # via jsonschema
 webencodings==0.6.1 ; python_full_version < '3.11'
     # via

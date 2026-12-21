@@ -226,7 +226,7 @@ def run_non_regression_test(
 
     df = pd.DataFrame(row_list)
     df["rel_delta"] = (df.value - df.ref_value) / df.ref_value
-    df["rel_delta"][(df.ref_value == 0) & (abs(df.value) <= 1e-10)] = 0.0
+    df.loc[(df.ref_value == 0) & (abs(df.value) <= 1e-10), "rel_delta"] = 0.0
     df["abs_rel_delta"] = np.abs(df.rel_delta)
 
     pd.set_option("display.max_rows", None)

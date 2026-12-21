@@ -14,7 +14,7 @@ maintainers = [
     { name = "Eric NGUYEN VAN", email = "Eric.Nguyen_Van@onera.fr" },
     { name = "Florent LUTZ", email = "Florent.LUTZ2@isae-supaero.fr" },
 ]
-requires-python = ">=3.10,<3.15"
+requires-python = ">=3.10,<3.16"
 dynamic = ["version"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -32,6 +32,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Physics",
 ]
 
@@ -75,6 +76,13 @@ lint = [
 
 [tool.uv]
 default-groups = ["test", "lint"]
+
+[tool.uv.sources]
+# TODO: Remove once a fast-oad-core release supports Python 3.15.
+# Until then, Python 3.15 uses the development version of fast-oad-core.
+fast-oad-core = [
+    { git = "https://github.com/fast-aircraft-design/FAST-OAD.git", marker = "python_full_version >= '3.15'" },
+]
 
 [tool.hatch.version]
 source = "vcs"
