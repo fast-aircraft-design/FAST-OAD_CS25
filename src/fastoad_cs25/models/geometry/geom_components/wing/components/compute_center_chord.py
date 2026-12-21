@@ -50,7 +50,7 @@ class ComputeCenterChord(om.ExplicitComponent):
                 "data:geometry:wing:tip:leading_edge:x:local",
                 "data:geometry:wing:tip:y",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:geometry:wing:center:leading_edge:x:local",
@@ -61,7 +61,7 @@ class ComputeCenterChord(om.ExplicitComponent):
                 "data:geometry:wing:tip:leading_edge:x:local",
                 "data:geometry:wing:tip:y",
             ],
-            method="fd",
+            method="exact",
         )
 
     def compute(self, inputs, outputs, discrete_inputs=None, discrete_outputs=None):
@@ -89,3 +89,61 @@ class ComputeCenterChord(om.ExplicitComponent):
 
         outputs["data:geometry:wing:center:chord"] = line_l_center(0.0)
         outputs["data:geometry:wing:center:leading_edge:x:local"] = line_x_leading_edge(0.0)
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        l2_wing = inputs["data:geometry:wing:root:chord"]
+        y2_wing = inputs["data:geometry:wing:root:y"]
+        l3_wing = inputs["data:geometry:wing:kink:chord"]
+        x3_wing = inputs["data:geometry:wing:kink:leading_edge:x:local"]
+        y3_wing = inputs["data:geometry:wing:kink:y"]
+        l4_wing = inputs["data:geometry:wing:tip:chord"]
+        x4_wing = inputs["data:geometry:wing:tip:leading_edge:x:local"]
+        y4_wing = inputs["data:geometry:wing:tip:y"]
+
+        chord_output = "data:geometry:wing:center:chord"
+        x_output = "data:geometry:wing:center:leading_edge:x:local"
+
+        l2_name = "data:geometry:wing:root:chord"
+        y2_name = "data:geometry:wing:root:y"
+        l3_name = "data:geometry:wing:kink:chord"
+        x3_name = "data:geometry:wing:kink:leading_edge:x:local"
+        y3_name = "data:geometry:wing:kink:y"
+        l4_name = "data:geometry:wing:tip:chord"
+        x4_name = "data:geometry:wing:tip:leading_edge:x:local"
+        y4_name = "data:geometry:wing:tip:y"
+
+        # The center chord is the value at y=0 of the linear interpolation (extrapolated)
+        # of the chord distribution, which only depends on the first (root) segment.
+        if y3_wing <= y2_wing:
+            y_first, l_first, x_first = y4_wing, l4_wing, x4_wing
+            y_first_name, l_first_name, x_first_name = y4_name, l4_name, x4_name
+        else:
+            y_first, l_first, x_first = y3_wing, l3_wing, x3_wing
+            y_first_name, l_first_name, x_first_name = y3_name, l3_name, x3_name
+
+        delta_y = y_first - y2_wing
+        ratio = y2_wing / delta_y
+        d_ratio_dy2 = y_first / delta_y**2
+        d_ratio_dy_first = -y2_wing / delta_y**2
+
+        chord_partials = {
+            l2_name: 1.0 + ratio,
+            l_first_name: -ratio,
+            y2_name: -(l_first - l2_wing) * d_ratio_dy2,
+            y_first_name: -(l_first - l2_wing) * d_ratio_dy_first,
+        }
+        for name in (l3_name, y3_name, l4_name, x4_name, y4_name):
+            chord_partials.setdefault(name, 0.0)
+
+        x_partials = {
+            x_first_name: -ratio,
+            y2_name: -x_first * d_ratio_dy2,
+            y_first_name: -x_first * d_ratio_dy_first,
+        }
+        for name in (y2_name, x3_name, y3_name, x4_name, y4_name):
+            x_partials.setdefault(name, 0.0)
+
+        for wrt, value in chord_partials.items():
+            partials[chord_output, wrt] = value
+        for wrt, value in x_partials.items():
+            partials[x_output, wrt] = value
