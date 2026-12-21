@@ -84,7 +84,7 @@ class ComputeOthersCGX(om.ExplicitComponent):
 
     def setup_partials(self):
         self.declare_partials(
-            "data:weight:airframe:fuselage:CG:x", "data:geometry:fuselage:length", method="fd"
+            "data:weight:airframe:fuselage:CG:x", "data:geometry:fuselage:length", method="exact"
         )
         self.declare_partials(
             "data:weight:airframe:landing_gear:front:CG:x",
@@ -92,20 +92,20 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:geometry:fuselage:front_length",
                 "settings:weight:airframe:landing_gear:front:CG:position_ratio_on_front_fuselage",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
-            "data:weight:airframe:pylon:CG:x", "data:weight:propulsion:engine:CG:x", method="fd"
+            "data:weight:airframe:pylon:CG:x", "data:weight:propulsion:engine:CG:x", method="exact"
         )
         self.declare_partials(
             "data:weight:propulsion:fuel_lines:CG:x",
             "data:weight:propulsion:engine:CG:x",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:propulsion:unconsumables:CG:x",
             "data:weight:propulsion:engine:CG:x",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             [
@@ -118,7 +118,7 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:weight:systems:operational:radar:CG:x",
             ],
             "data:geometry:fuselage:length",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             [
@@ -128,12 +128,12 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:weight:systems:operational:cargo_hold:CG:x",
             ],
             "data:weight:furniture:passenger_seats:CG:x",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:systems:life_support:de-icing:CG:x",
             ["data:geometry:wing:MAC:at25percent:x", "data:geometry:wing:MAC:length"],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:systems:life_support:safety_equipment:CG:x",
@@ -143,12 +143,12 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:geometry:cabin:NPAX1",
                 "data:weight:furniture:passenger_seats:CG:x",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:systems:navigation:CG:x",
             "data:geometry:fuselage:front_length",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:furniture:food_water:CG:x",
@@ -158,17 +158,17 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:geometry:cabin:seats:economical:length",
                 "data:geometry:cabin:seats:economical:count_by_row",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             ["data:weight:furniture:security_kit:CG:x", "data:weight:furniture:toilets:CG:x"],
             "data:weight:furniture:passenger_seats:CG:x",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:payload:PAX:CG:x",
             "data:weight:furniture:passenger_seats:CG:x",
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:payload:rear_fret:CG:x",
@@ -182,7 +182,7 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:geometry:wing:MAC:at25percent:x",
                 "data:geometry:fuselage:length",
             ],
-            method="fd",
+            method="exact",
         )
         self.declare_partials(
             "data:weight:payload:front_fret:CG:x",
@@ -192,7 +192,7 @@ class ComputeOthersCGX(om.ExplicitComponent):
                 "data:geometry:wing:MAC:leading_edge:x:local",
                 "data:geometry:wing:MAC:at25percent:x",
             ],
-            method="fd",
+            method="exact",
         )
 
     def compute(self, inputs, outputs):
@@ -286,6 +286,109 @@ class ComputeOthersCGX(om.ExplicitComponent):
         outputs["data:weight:payload:PAX:CG:x"] = x_cg_pl
         outputs["data:weight:payload:rear_fret:CG:x"] = x_cg_rear_fret
         outputs["data:weight:payload:front_fret:CG:x"] = x_cg_front_fret
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        lav = inputs["data:geometry:fuselage:front_length"]
+        x_cg_b1 = inputs["data:weight:propulsion:engine:CG:x"]
+        x_cg_d2 = inputs["data:weight:furniture:passenger_seats:CG:x"]
+        weight_engines = inputs["data:weight:propulsion:engine:mass"]
+        npax1 = inputs["data:geometry:cabin:NPAX1"]
+        front_seat_number_eco = inputs["data:geometry:cabin:seats:economical:count_by_row"]
+        ls_eco = inputs["data:geometry:cabin:seats:economical:length"]
+        front_lg_position = inputs[
+            "settings:weight:airframe:landing_gear:front:CG:position_ratio_on_front_fuselage"
+        ]
+
+        fus_name = "data:geometry:fuselage:length"
+        fa_name = "data:geometry:wing:MAC:at25percent:x"
+        l0_name = "data:geometry:wing:MAC:length"
+        x0_name = "data:geometry:wing:MAC:leading_edge:x:local"
+        l2_name = "data:geometry:wing:root:chord"
+        lav_name = "data:geometry:fuselage:front_length"
+        lar_name = "data:geometry:fuselage:rear_length"
+        x_cg_b1_name = "data:weight:propulsion:engine:CG:x"
+        x_cg_d2_name = "data:weight:furniture:passenger_seats:CG:x"
+        weight_engine_name = "data:weight:propulsion:engine:mass"
+        npax1_name = "data:geometry:cabin:NPAX1"
+        seat_by_row_name = "data:geometry:cabin:seats:economical:count_by_row"
+        seat_length_name = "data:geometry:cabin:seats:economical:length"
+        front_lg_ratio_name = (
+            "settings:weight:airframe:landing_gear:front:CG:position_ratio_on_front_fuselage"
+        )
+
+        partials["data:weight:airframe:fuselage:CG:x", fus_name] = 0.45
+        partials["data:weight:airframe:landing_gear:front:CG:x", lav_name] = front_lg_position
+        partials["data:weight:airframe:landing_gear:front:CG:x", front_lg_ratio_name] = lav
+
+        # pylon, fuel lines and unconsumables are located at engine CG
+        for output in (
+            "data:weight:airframe:pylon:CG:x",
+            "data:weight:propulsion:fuel_lines:CG:x",
+            "data:weight:propulsion:unconsumables:CG:x",
+        ):
+            partials[output, x_cg_b1_name] = 1.0
+
+        # components positioned as a fraction of fuselage length
+        for output, factor in (
+            ("data:weight:systems:power:auxiliary_power_unit:CG:x", 0.95),
+            ("data:weight:systems:power:electric_systems:CG:x", 0.5),
+            ("data:weight:systems:power:hydraulic_systems:CG:x", 0.5),
+            ("data:weight:systems:life_support:insulation:CG:x", 0.45),
+            ("data:weight:systems:life_support:cabin_lighting:CG:x", 0.45),
+            ("data:weight:systems:transmission:CG:x", 0.5),
+            ("data:weight:systems:operational:radar:CG:x", 0.02),
+        ):
+            partials[output, fus_name] = factor
+
+        # components located at passenger seats CG
+        for output in (
+            "data:weight:systems:life_support:air_conditioning:CG:x",
+            "data:weight:systems:life_support:seats_crew_accommodation:CG:x",
+            "data:weight:systems:life_support:oxygen:CG:x",
+            "data:weight:systems:operational:cargo_hold:CG:x",
+            "data:weight:furniture:security_kit:CG:x",
+            "data:weight:furniture:toilets:CG:x",
+            "data:weight:payload:PAX:CG:x",
+        ):
+            partials[output, x_cg_d2_name] = 1.0
+
+        partials["data:weight:systems:life_support:de-icing:CG:x", fa_name] = 1.0
+        partials["data:weight:systems:life_support:de-icing:CG:x", l0_name] = -0.15
+
+        # safety equipment: weighted average of engine and passenger seats CGs
+        a = 0.01 * weight_engines
+        b = 2.3 * npax1
+        denominator = a + b
+        x_cg_c27 = (a * x_cg_b1 + b * x_cg_d2) / denominator
+        safety_equipment = "data:weight:systems:life_support:safety_equipment:CG:x"
+        partials[safety_equipment, weight_engine_name] = 0.01 * (x_cg_b1 - x_cg_c27) / denominator
+        partials[safety_equipment, x_cg_b1_name] = a / denominator
+        partials[safety_equipment, npax1_name] = 2.3 * (x_cg_d2 - x_cg_c27) / denominator
+        partials[safety_equipment, x_cg_d2_name] = b / denominator
+
+        partials["data:weight:systems:navigation:CG:x", lav_name] = 0.8
+
+        food_water = "data:weight:furniture:food_water:CG:x"
+        partials[food_water, fus_name] = 1.0
+        partials[food_water, lar_name] = -1.0
+        partials[food_water, seat_length_name] = front_seat_number_eco
+        partials[food_water, seat_by_row_name] = ls_eco
+
+        front_fret = "data:weight:payload:front_fret:CG:x"
+        partials[front_fret, lav_name] = 0.5
+        partials[front_fret, fa_name] = 0.5
+        partials[front_fret, l0_name] = -0.125
+        partials[front_fret, x0_name] = -0.5
+
+        rear_fret = "data:weight:payload:rear_fret:CG:x"
+        partials[rear_fret, fa_name] = 0.5
+        partials[rear_fret, l0_name] = -0.125
+        partials[rear_fret, x0_name] = -0.5
+        partials[rear_fret, l2_name] = 0.4
+        partials[rear_fret, fus_name] = 0.5
+        partials[rear_fret, lar_name] = -0.5
+        partials[rear_fret, seat_by_row_name] = 0.5 * ls_eco
+        partials[rear_fret, seat_length_name] = 0.5 * (front_seat_number_eco - 5)
 
 
 class ComputeOthersCGZ(om.ExplicitComponent):
