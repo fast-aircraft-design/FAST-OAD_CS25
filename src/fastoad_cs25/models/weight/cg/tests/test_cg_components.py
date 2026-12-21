@@ -144,6 +144,10 @@ def test_compute_cg_loadcases(input_xml):
         problem = run_system(cg_class(), input_vars)
         cg_ratio_lc.append(problem[f"data:weight:aircraft:load_case_{i + 1}:CG:MAC_position"])
 
+        # The derivative check reuses the problem above because its setup is
+        # much more expensive than the partials check itself.
+        assert_component_derivatives(problem)
+
     assert cg_ratio_lc[1] == pytest.approx(0.364907, abs=1e-6)
     assert cg_ratio_lc[2] == pytest.approx(0.285139, abs=1e-6)
     assert cg_ratio_lc[3] == pytest.approx(0.386260, abs=1e-6)
