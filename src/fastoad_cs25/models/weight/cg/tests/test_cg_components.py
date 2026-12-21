@@ -830,6 +830,10 @@ def test_compute_ht_cg(input_xml):
     z_cg_a31 = problem.get_val("data:weight:airframe:horizontal_tail:CG:z", units="m")
     assert z_cg_a31 == pytest.approx(3.84, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_cg(input_xml):
     """Tests computation of the vertical tail center of gravity"""
