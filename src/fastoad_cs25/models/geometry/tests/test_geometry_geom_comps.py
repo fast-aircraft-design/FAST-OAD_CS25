@@ -396,6 +396,10 @@ def test_compute_vt_distance(input_xml):
     lp_vt = problem["data:geometry:vertical_tail:MAC:at25percent:x:from_wingMAC25"]
     assert lp_vt == pytest.approx(16.55, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_vt_cl(input_xml):
     """Tests computation of the vertical tail lift coefficient"""
