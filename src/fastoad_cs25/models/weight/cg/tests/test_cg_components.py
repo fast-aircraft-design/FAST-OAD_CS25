@@ -24,6 +24,8 @@ from fastoad.io import VariableIO
 from fastoad.testing import run_system
 from openmdao.utils.assert_utils import assert_check_partials
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..cg import ComputeAircraftCG
 from ..cg_components.compute_cg_control_surfaces import ComputeControlSurfacesCG
 from ..cg_components.compute_cg_others import ComputeOthersCGX, ComputeOthersCGZ
@@ -84,6 +86,10 @@ def test_compute_cg_control_surfaces():
     z_cg_a4 = problem.get_val("data:weight:airframe:flight_controls:CG:z", units="m")
     assert z_cg_a4 == pytest.approx(1.48, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:geometry:wing:dihedral", 6.0, units="deg")
     input_vars.add_output("data:geometry:wing:MAC:length", 4.457, units="m")
@@ -111,6 +117,14 @@ def test_compute_cg_control_surfaces():
     assert x_cg_a4 == pytest.approx(20.18, abs=1e-2)
     z_cg_a4 = problem.get_val("data:weight:airframe:flight_controls:CG:z", units="m")
     assert z_cg_a4 == pytest.approx(0.91, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    # kink:y is moved away from root:y to avoid checking the derivatives at the
+    # branch boundary of the component (no kink case).
+    problem.set_val("data:geometry:wing:kink:y", val=2.5, units="m")
+    problem.run_model()
+    assert_component_derivatives(problem)
 
 
 def test_compute_cg_loadcases(input_xml):
@@ -235,6 +249,10 @@ def test_compute_cg_x_others(input_xml):
     assert x_cg_rear_fret == pytest.approx(20.87, abs=1e-2)
     x_cg_front_fret = problem.get_val("data:weight:payload:front_fret:CG:x", units="m")
     assert x_cg_front_fret == pytest.approx(9.94, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_cg_z_others(input_xml):
@@ -649,6 +667,15 @@ def test_compute_cg_wing(input_xml):
     thickness_cg_wing = problem.get_val("data:weight:airframe:wing:CG:thickness", units="m")
     assert thickness_cg_wing == pytest.approx(0.562, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Move to the other branch of the component (kink position on wing)
+    problem.set_val("data:geometry:wing:kink:span_ratio", val=0.2)
+    problem.run_model()
+    assert_component_derivatives(problem)
+
 
 def test_compute_global_cg(input_xml):
     """Tests computation of global center of gravity"""
@@ -795,6 +822,10 @@ def test_compute_aircraft_cg(input_xml):
 
     cg_global = problem.get_val("data:weight:aircraft:CG:aft:x", units="m")
     assert cg_global == pytest.approx(17.1, abs=1e-1)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_ht_cg(input_xml):
