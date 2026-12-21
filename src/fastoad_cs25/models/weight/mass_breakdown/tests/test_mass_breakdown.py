@@ -53,6 +53,7 @@ from ..d_furniture import (
 from ..e_crew import CrewWeight
 from ..mass_breakdown import MassBreakdown, OperatingWeightEmpty
 from ..payload import ComputePayload
+from ..update_mlw_and_mzfw import UpdateMLWandMZFW
 from ....loads.loads import ComputeLoads
 
 
@@ -738,3 +739,18 @@ def test_loop_compute_oew():
     mass_computation = run_system(group, input_vars, nonlinear_solver="om.NonlinearBlockGS")
     oew = mass_computation["data:weight:aircraft:OWE"]
     assert oew == pytest.approx(42060, abs=1)
+
+
+def test_compute_update_mlw_and_mzfw():
+    """Tests MLW and MZFW computation from OWE and max payload"""
+    ivc = om.IndepVarComp()
+    ivc.add_output("data:weight:aircraft:OWE", 41591, units="kg")
+    ivc.add_output("data:weight:aircraft:max_payload", 25000, units="kg")
+
+    problem = run_system(UpdateMLWandMZFW(), ivc)
+    assert problem["data:weight:aircraft:MZFW"] == pytest.approx(66591, abs=1)
+    assert problem["data:weight:aircraft:MLW"] == pytest.approx(70586.5, abs=1)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
