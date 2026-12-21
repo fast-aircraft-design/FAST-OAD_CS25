@@ -655,6 +655,15 @@ def test_compute_cg_wing(input_xml):
     thickness_cg_wing = problem.get_val("data:weight:airframe:wing:CG:thickness", units="m")
     assert thickness_cg_wing == pytest.approx(0.562, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
+    # Move to the other branch of the component (kink position on wing)
+    problem.set_val("data:geometry:wing:kink:span_ratio", val=0.2)
+    problem.run_model()
+    assert_component_derivatives(problem)
+
 
 def test_compute_global_cg(input_xml):
     """Tests computation of global center of gravity"""
