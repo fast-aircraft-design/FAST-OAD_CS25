@@ -121,3 +121,7 @@ def test_compute_vt_area(input_xml):
     assert wet_area == pytest.approx(52.34, abs=1e-2)
     vt_area = problem["data:geometry:vertical_tail:area"]
     assert vt_area == pytest.approx(24.92, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
