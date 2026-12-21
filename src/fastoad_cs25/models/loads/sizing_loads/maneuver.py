@@ -43,16 +43,22 @@ class ManeuverLoads(om.ExplicitComponent):
         self.add_output("data:mission:sizing:cs25:maneuver:load_factor_2", units="unitless")
 
     def setup_partials(self):
-        self.declare_partials(
+        for output in (
             "data:mission:sizing:cs25:maneuver:load_factor_1",
-            "*",
-            method="fd",
-        )
-        self.declare_partials(
             "data:mission:sizing:cs25:maneuver:load_factor_2",
-            "*",
-            method="fd",
-        )
+        ):
+            # Kept as finite difference because the component is discontinuous for the
+            # default value of data:load_case:maneuver_load_factor (0.0), which triggers
+            # the CS 25.337 evaluation based on MTOW.
+            self.declare_partials(output, "data:load_case:maneuver_load_factor", method="fd")
+            self.declare_partials(
+                output,
+                [
+                    "data:mission:sizing:cs25:safety_factor",
+                    "data:weight:aircraft:MTOW",
+                ],
+                method="exact",
+            )
 
     def compute(self, inputs, outputs, discrete_inputs=None, discrete_outputs=None):
         n_maneuver = inputs["data:load_case:maneuver_load_factor"]
@@ -72,6 +78,26 @@ class ManeuverLoads(om.ExplicitComponent):
 
         outputs["data:mission:sizing:cs25:maneuver:load_factor_1"] = n1
         outputs["data:mission:sizing:cs25:maneuver:load_factor_2"] = n2
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        n_maneuver = inputs["data:load_case:maneuver_load_factor"]
+        safety_factor = inputs["data:mission:sizing:cs25:safety_factor"]
+        mtow = inputs["data:weight:aircraft:MTOW"]
+
+        d_n_d_mtow = 0.0
+        if n_maneuver == 0.0:
+            w_lb = convert_units(mtow, "kg", "lb")
+            raw_n = 2 * (1 + 24000 / (w_lb + 10000))
+            n_maneuver = np.clip(raw_n, 2.5, 3.8)
+            if 2.5 < raw_n < 3.8:
+                d_n_d_mtow = -2 * 24000 / (w_lb + 10000) ** 2 * convert_units(1.0, "kg", "lb")
+
+        for output in (
+            "data:mission:sizing:cs25:maneuver:load_factor_1",
+            "data:mission:sizing:cs25:maneuver:load_factor_2",
+        ):
+            partials[output, "data:mission:sizing:cs25:safety_factor"] = n_maneuver
+            partials[output, "data:weight:aircraft:MTOW"] = safety_factor * d_n_d_mtow
 
     @staticmethod
     def __n_maneuver(w_kg):
