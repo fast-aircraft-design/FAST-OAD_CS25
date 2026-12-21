@@ -17,6 +17,8 @@ import pytest
 from fastoad.io import VariableIO
 from fastoad.testing import run_system
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..tail_sizing.compute_ht_area import ComputeHTArea
 from ..tail_sizing.compute_vt_area import ComputeVTArea
 
@@ -68,6 +70,10 @@ def test_compute_ht_area(input_xml):
     ht_area = problem["data:geometry:horizontal_tail:area"]
     assert ht_area == pytest.approx(35.15, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     # Testing T-tail
     input_list.remove("data:geometry:has_T_tail")
     input_vars = input_xml.read(only=input_list).to_ivc()
@@ -81,6 +87,10 @@ def test_compute_ht_area(input_xml):
     assert wet_area == pytest.approx(70.31, abs=1e-2)
     ht_area = problem_ttail["data:geometry:horizontal_tail:area"]
     assert ht_area == pytest.approx(35.15, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem_ttail)
 
 
 def test_compute_vt_area(input_xml):
@@ -111,3 +121,7 @@ def test_compute_vt_area(input_xml):
     assert wet_area == pytest.approx(52.34, abs=1e-2)
     vt_area = problem["data:geometry:vertical_tail:area"]
     assert vt_area == pytest.approx(24.92, abs=1e-2)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)

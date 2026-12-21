@@ -46,9 +46,26 @@ class ComputeVTArea(om.ExplicitComponent):
         self.add_output("data:aerodynamics:vertical_tail:high_speed:CnBeta", units="1/rad")
 
     def setup_partials(self):
-        self.declare_partials("data:geometry:vertical_tail:wetted_area", "*", method="fd")
-        self.declare_partials("data:geometry:vertical_tail:area", "*", method="fd")
-        self.declare_partials("data:aerodynamics:vertical_tail:high_speed:CnBeta", "*", method="fd")
+        area_inputs = [
+            "data:TLAR:cruise_mach",
+            "data:weight:aircraft:CG:aft:MAC_position",
+            "data:aerodynamics:fuselage:high_speed:CnBeta",
+            "data:aerodynamics:vertical_tail:high_speed:CL_alpha",
+            "data:geometry:wing:MAC:length",
+            "data:geometry:wing:area",
+            "data:geometry:wing:span",
+            "data:geometry:vertical_tail:MAC:at25percent:x:from_wingMAC25",
+            "tuning:geometry:vertical_tail:area_factor",
+        ]
+        self.declare_partials(
+            "data:geometry:vertical_tail:wetted_area", area_inputs, method="exact"
+        )
+        self.declare_partials("data:geometry:vertical_tail:area", area_inputs, method="exact")
+        self.declare_partials(
+            "data:aerodynamics:vertical_tail:high_speed:CnBeta",
+            ["data:TLAR:cruise_mach", "data:aerodynamics:fuselage:high_speed:CnBeta"],
+            method="exact",
+        )
 
     def compute(self, inputs, outputs, discrete_inputs=None, discrete_outputs=None):
         # pylint: disable=too-many-locals  # needed for clarity
@@ -79,3 +96,48 @@ class ComputeVTArea(om.ExplicitComponent):
         outputs["data:geometry:vertical_tail:wetted_area"] = wet_vt_area
         outputs["data:geometry:vertical_tail:area"] = vt_area
         outputs["data:aerodynamics:vertical_tail:high_speed:CnBeta"] = required_cnbeta_vtp
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        wing_area = inputs["data:geometry:wing:area"]
+        span = inputs["data:geometry:wing:span"]
+        l0_wing = inputs["data:geometry:wing:MAC:length"]
+        cg_mac_position = inputs["data:weight:aircraft:CG:aft:MAC_position"]
+        cn_beta_fuselage = inputs["data:aerodynamics:fuselage:high_speed:CnBeta"]
+        cl_alpha_vt = inputs["data:aerodynamics:vertical_tail:high_speed:CL_alpha"]
+        cruise_mach = inputs["data:TLAR:cruise_mach"]
+        wing_htp_distance = inputs["data:geometry:vertical_tail:MAC:at25percent:x:from_wingMAC25"]
+        vtp_area_factor = inputs["tuning:geometry:vertical_tail:area_factor"]
+
+        cn_beta_output = "data:aerodynamics:vertical_tail:high_speed:CnBeta"
+        area_output = "data:geometry:vertical_tail:area"
+        wet_area_output = "data:geometry:vertical_tail:wetted_area"
+
+        d_cn_beta_goal = -0.01694 + 2 * 0.15904 * cruise_mach
+        cn_beta_goal = 0.0569 - 0.01694 * cruise_mach + 0.15904 * cruise_mach**2
+        required_cnbeta_vtp = cn_beta_goal - cn_beta_fuselage
+        distance_to_cg = wing_htp_distance + 0.25 * l0_wing - cg_mac_position * l0_wing
+        vt_area = (
+            required_cnbeta_vtp
+            / (distance_to_cg / wing_area / span * cl_alpha_vt)
+            * vtp_area_factor
+        )
+
+        partials[cn_beta_output, "data:TLAR:cruise_mach"] = d_cn_beta_goal
+        partials[cn_beta_output, "data:aerodynamics:fuselage:high_speed:CnBeta"] = -1.0
+
+        area_partials = {
+            "data:TLAR:cruise_mach": d_cn_beta_goal * vt_area / required_cnbeta_vtp,
+            "data:weight:aircraft:CG:aft:MAC_position": vt_area * l0_wing / distance_to_cg,
+            "data:aerodynamics:fuselage:high_speed:CnBeta": -vt_area / required_cnbeta_vtp,
+            "data:aerodynamics:vertical_tail:high_speed:CL_alpha": -vt_area / cl_alpha_vt,
+            "data:geometry:wing:MAC:length": (-vt_area * (0.25 - cg_mac_position) / distance_to_cg),
+            "data:geometry:wing:area": vt_area / wing_area,
+            "data:geometry:wing:span": vt_area / span,
+            "data:geometry:vertical_tail:MAC:at25percent:x:from_wingMAC25": (
+                -vt_area / distance_to_cg
+            ),
+            "tuning:geometry:vertical_tail:area_factor": vt_area / vtp_area_factor,
+        }
+        for wrt, value in area_partials.items():
+            partials[area_output, wrt] = value
+            partials[wet_area_output, wrt] = 2.1 * value
