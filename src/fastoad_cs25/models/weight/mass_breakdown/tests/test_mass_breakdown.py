@@ -145,6 +145,10 @@ def test_compute_fuselage_weight():
     val = problem["data:weight:airframe:fuselage:mass"]
     assert val == pytest.approx(8828, abs=1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_empennage_weight():
     """Tests empennage weight computation from sample XML data"""
