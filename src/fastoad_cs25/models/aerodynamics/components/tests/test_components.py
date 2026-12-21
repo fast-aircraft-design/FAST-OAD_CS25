@@ -638,6 +638,10 @@ def test_compute_alpha_low_speed():
         atol=1e-4,
     )
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_alpha_cruise():
     """Tests computation of the wing lift coefficient"""
@@ -661,6 +665,10 @@ def test_compute_alpha_cruise():
         np.linspace(-0.882832, 7.9454856, 101) + np.degrees(0.05 / 6.49),
         atol=1e-4,
     )
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_max_cl_landing():
