@@ -322,6 +322,10 @@ def test_geometry_wing_toc():
     toc_tip = problem["data:geometry:wing:tip:thickness_ratio"]
     assert toc_tip == pytest.approx(0.11, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
     # With no kink
     input_vars = om.IndepVarComp()
     input_vars.add_output("data:TLAR:cruise_mach", 0.78, units="unitless")
