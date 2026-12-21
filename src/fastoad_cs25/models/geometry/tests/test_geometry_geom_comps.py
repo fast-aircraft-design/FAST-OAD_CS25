@@ -210,6 +210,10 @@ def test_compute_ht_cl(input_xml):
     cl_alpha = problem["data:aerodynamics:horizontal_tail:high_speed:CL_alpha"]
     assert cl_alpha == pytest.approx(3.47, abs=1e-2)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_ht_sweep(input_xml):
     """Tests computation of the horizontal tail sweep"""
