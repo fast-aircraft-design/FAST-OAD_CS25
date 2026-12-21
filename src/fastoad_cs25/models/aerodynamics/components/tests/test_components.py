@@ -33,6 +33,7 @@ from ..cd_compressibility import CdCompressibility
 from ..cd_trim import CdTrim
 from ..compute_alpha import ComputeAlpha
 from ..compute_cl_alpha import ComputeCLAlpha
+from ..compute_max_cl_landing import ComputeMaxClLanding
 from ..compute_polar import ComputePolar
 from ..compute_reynolds import ComputeReynolds
 from ..high_lift_aero import ComputeDeltaHighLift
@@ -660,3 +661,23 @@ def test_compute_alpha_cruise():
         np.linspace(-0.882832, 7.9454856, 101) + np.degrees(0.05 / 6.49),
         atol=1e-4,
     )
+
+
+def test_compute_max_cl_landing():
+    """Tests ComputeMaxClLanding"""
+    ivc = IndepVarComp()
+    ivc.add_output("data:aerodynamics:aircraft:landing:CL_max_clean", 2.80, units="unitless")
+    ivc.add_output("data:aerodynamics:high_lift_devices:landing:CL", 0.50, units="unitless")
+    ivc.add_output(
+        "tuning:aerodynamics:aircraft:landing:CL_max:landing_gear_effect:k",
+        0.95,
+        units="unitless",
+    )
+
+    problem = run_system(ComputeMaxClLanding(), ivc)
+    cl_max = problem["data:aerodynamics:aircraft:landing:CL_max"]
+    assert cl_max == approx(3.135, abs=1e-3)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
