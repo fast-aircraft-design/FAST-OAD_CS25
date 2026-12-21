@@ -23,6 +23,8 @@ from fastoad.testing import run_system
 from openmdao.core.group import Group
 from scipy.constants import g
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..a_airframe import (
     EmpennageWeight,
     FlightControlsWeight,
@@ -117,6 +119,10 @@ def test_compute_wing_weight():
 
     val = problem["data:weight:airframe:wing:mass"]
     assert val == pytest.approx(7681, abs=1)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_fuselage_weight():
