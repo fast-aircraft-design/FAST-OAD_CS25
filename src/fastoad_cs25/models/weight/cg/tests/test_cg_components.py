@@ -24,6 +24,8 @@ from fastoad.io import VariableIO
 from fastoad.testing import run_system
 from openmdao.utils.assert_utils import assert_check_partials
 
+from fastoad_cs25.models.tests.derivative_check_utils import assert_component_derivatives
+
 from ..cg import ComputeAircraftCG
 from ..cg_components.compute_cg_control_surfaces import ComputeControlSurfacesCG
 from ..cg_components.compute_cg_others import ComputeOthersCGX, ComputeOthersCGZ
@@ -781,6 +783,10 @@ def test_compute_max_cg_ratio(input_xml):
 
     cg_ratio = problem.get_val("data:weight:aircraft:CG:aft:MAC_position", units="unitless")
     assert cg_ratio == pytest.approx(0.438971, abs=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_compute_aircraft_cg(input_xml):
