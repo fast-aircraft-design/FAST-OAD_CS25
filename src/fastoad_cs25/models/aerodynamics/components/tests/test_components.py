@@ -336,8 +336,10 @@ def test_cd_compressibility():
 
 def test_cd_trim():
     """Tests CdTrim"""
+    problem = None
 
     def get_cd_trim(cl):
+        nonlocal problem
         ivc = IndepVarComp()
         ivc.add_output(
             "data:aerodynamics:aircraft:high_speed:CL", 150 * [cl], units="unitless"
@@ -347,6 +349,10 @@ def test_cd_trim():
 
     assert get_cd_trim(0.5) == approx(0.0002945, abs=1e-6)
     assert get_cd_trim(0.9) == approx(0.0005301, abs=1e-6)
+
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
 
 
 def test_polar_high_speed():
