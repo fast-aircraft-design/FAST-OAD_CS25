@@ -250,6 +250,10 @@ def test_compute_paint_weight():
     val = problem["data:weight:airframe:paint:mass"]
     assert val == pytest.approx(141.1, abs=0.1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_compute_engine_weight():
     """Tests engine weight computation from sample XML data"""
