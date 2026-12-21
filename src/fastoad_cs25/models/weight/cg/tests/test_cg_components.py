@@ -42,7 +42,10 @@ from ..cg_components.load_cases.compute_cg_loadcase1 import ComputeCGLoadCase1
 from ..cg_components.load_cases.compute_cg_loadcase2 import ComputeCGLoadCase2
 from ..cg_components.load_cases.compute_cg_loadcase3 import ComputeCGLoadCase3
 from ..cg_components.load_cases.compute_cg_loadcase4 import ComputeCGLoadCase4
-from ..cg_components.load_cases.compute_cg_loadcases import CGRatiosForLoadCases
+from ..cg_components.load_cases.compute_cg_loadcases import (
+    CGRatiosForLoadCases,
+    MaxCGRatiosForLoadCases,
+)
 from ..cg_components.update_mlg import UpdateMLG
 
 
@@ -155,6 +158,14 @@ def test_compute_cg_loadcases(input_xml):
 
     assert cg_ratios == pytest.approx([0.364907, 0.285139, 0.386260, 0.388971], abs=1e-6)
     assert max_cg_ratios == pytest.approx(0.388971, abs=1e-6)
+
+    # The derivative check reuses the load cases computed above because the
+    # problem setup is much more expensive than the partials check itself.
+    partials_ivc = om.IndepVarComp()
+    partials_ivc.add_output(
+        "data:weight:aircraft:load_cases:CG:MAC_position", cg_ratios, units="unitless"
+    )
+    assert_component_derivatives(run_system(MaxCGRatiosForLoadCases(), partials_ivc))
 
 
 def test_compute_cg_x_others(input_xml):
