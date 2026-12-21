@@ -88,7 +88,15 @@ class ComputeAircraftCG(om.ExplicitComponent):
         self.add_output("data:weight:aircraft:CG:aft:x", units="m")
 
     def setup_partials(self):
-        self.declare_partials("*", "*", method="fd")
+        self.declare_partials(
+            "data:weight:aircraft:CG:aft:x",
+            [
+                "data:weight:aircraft:CG:aft:MAC_position",
+                "data:geometry:wing:MAC:at25percent:x",
+                "data:geometry:wing:MAC:length",
+            ],
+            method="exact",
+        )
 
     def compute(self, inputs, outputs):
         cg_ratio = inputs["data:weight:aircraft:CG:aft:MAC_position"]
@@ -98,3 +106,12 @@ class ComputeAircraftCG(om.ExplicitComponent):
         outputs["data:weight:aircraft:CG:aft:x"] = (
             mac_position - 0.25 * l0_wing + cg_ratio * l0_wing
         )
+
+    def compute_partials(self, inputs, partials, discrete_inputs=None):
+        cg_ratio = inputs["data:weight:aircraft:CG:aft:MAC_position"]
+        l0_wing = inputs["data:geometry:wing:MAC:length"]
+
+        output = "data:weight:aircraft:CG:aft:x"
+        partials[output, "data:weight:aircraft:CG:aft:MAC_position"] = l0_wing
+        partials[output, "data:geometry:wing:MAC:at25percent:x"] = 1.0
+        partials[output, "data:geometry:wing:MAC:length"] = cg_ratio - 0.25
