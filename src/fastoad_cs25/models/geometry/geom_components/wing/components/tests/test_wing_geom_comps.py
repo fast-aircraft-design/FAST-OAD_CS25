@@ -219,6 +219,10 @@ def test_geometry_wing_sweep():
     sweep_100_outer = problem["data:geometry:wing:sweep_100_outer"]
     assert sweep_100_outer == pytest.approx(16.7, abs=1e-1)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_sweep_inner():
     """Tests computation of the wing sweeps"""
