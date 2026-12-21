@@ -49,6 +49,10 @@ def test_geometry_wing_b50():
     wing_b_50 = problem["data:geometry:wing:b_50"]
     assert wing_b_50 == pytest.approx(34.166, abs=1e-3)
 
+    # The derivative check reuses the problem above because its setup is
+    # much more expensive than the partials check itself.
+    assert_component_derivatives(problem)
+
 
 def test_geometry_wing_l1_l4():
     """Tests computation of the wing chords (l1 and l4)"""
